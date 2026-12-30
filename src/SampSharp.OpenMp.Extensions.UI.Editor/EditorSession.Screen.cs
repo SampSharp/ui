@@ -33,6 +33,21 @@ internal sealed partial class EditorSession
         return items;
     }
 
+    // The client shows the key which the player has bound for each ~k~ name.
+    private string KeyHelp()
+    {
+        const string move = "~k~~GO_FORWARD~ ~k~~GO_LEFT~ ~k~~GO_BACK~ ~k~~GO_RIGHT~";
+
+        return $"{move}: move. {Modifier(Keys.Walk, "SNEAK_ABOUT", "resize")} {Modifier(Keys.Sprint, "PED_SPRINT", "faster")} " +
+               $"{Modifier(Keys.Crouch, "PED_DUCK", "0.1")} ~k~~VEHICLE_ENTER_EXIT~: cursor";
+
+        string Modifier(Keys key, string name, string effect)
+        {
+            var text = $"+~k~~{name}~: {effect}.";
+            return (_held & key) != 0 ? $"~y~{text}~w~" : text;
+        }
+    }
+
     private void AddOutline(List<(UiPrimitive, Action?)> items, UiRect selected, Color color)
     {
         items.Add((UiPrimitive.Rectangle(selected with { Height = 1 }, color, Element != null), null));
@@ -76,7 +91,7 @@ internal sealed partial class EditorSession
             ("Edit", ShowProperties),
             ("Add", ShowAdd),
             ("Delete", ShowDelete),
-            ("Save", Save),
+            ("Save", RequestSave),
             ("Close", RequestClose)
         ];
 
@@ -92,7 +107,7 @@ internal sealed partial class EditorSession
             : FormattableString.Invariant(
                 $"{_selected + 1}/{_document.Elements.Count} {Element.Type}: {selected.X} {selected.Y} {selected.Width} {selected.Height}");
         var help = Mode == EditorMode.Adjust
-            ? "Move keys: move. +Walk: resize. +Sprint: faster. +Crouch: 0.1. Enter: cursor"
+            ? KeyHelp()
             : "Click an element or a button. Esc: adjust with the keys";
 
         items.Add((UiPrimitive.Label(new UiRect(84, top + 20, 472, 8), _document.IsModified ? status + " (unsaved)" : status, _statusStyle,

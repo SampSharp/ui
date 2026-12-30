@@ -40,6 +40,7 @@ internal sealed partial class EditorSession
     private readonly List<string> _recentColors;
     private int _selected;
     private DateTimeOffset? _nextStep;
+    private Keys _held;
     private Keys _previousKeys;
 
     public EditorSession(Player player, string path, EditorDocument document, IUiSurface surface, IDialogService dialogs, TimeProvider time,
@@ -112,6 +113,14 @@ internal sealed partial class EditorSession
         var x = Math.Sign(unchecked((short)leftRight));
         var y = Math.Sign(unchecked((short)upDown));
 
+        // The help text highlights the modifiers which are held down.
+        var held = keys & (Keys.Walk | Keys.Sprint | Keys.Crouch);
+        if (held != _held)
+        {
+            _held = held;
+            Render();
+        }
+
         if (x == 0 && y == 0)
         {
             _nextStep = null;
@@ -161,6 +170,7 @@ internal sealed partial class EditorSession
     {
         Mode = EditorMode.Adjust;
         _nextStep = null;
+        _held = default;
         _previousKeys = Keys.SecondaryAttack;
         _player.CancelSelectTextDraw();
         _player.ToggleControllable(false);

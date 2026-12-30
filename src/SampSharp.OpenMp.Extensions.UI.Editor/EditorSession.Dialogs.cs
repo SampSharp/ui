@@ -298,6 +298,17 @@ internal sealed partial class EditorSession
         });
     }
 
+    private void RequestSave()
+    {
+        ShowDialog(new MessageDialog("Save", $"Overwrite {Path.GetFileName(_path)}?", "Save", "Back"), response =>
+        {
+            if (response.Response == DialogResponse.LeftButton)
+            {
+                Save();
+            }
+        });
+    }
+
     private void Save()
     {
         try

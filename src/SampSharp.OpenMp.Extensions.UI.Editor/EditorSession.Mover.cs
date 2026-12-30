@@ -16,7 +16,6 @@ internal sealed partial class EditorSession
             return;
         }
 
-        // The panel stays where it is, also when the element moves to its side of the screen.
         var element = RectOf(Element);
         _moverLeft = element.X + element.Width / 2 < ScreenWidth / 2 ? 390 : 30;
         _resizing = false;
@@ -28,9 +27,17 @@ internal sealed partial class EditorSession
     {
         var items = new List<(UiPrimitive, Action?)>();
         items.AddRange(_document.Preview.Select(x => (x with { Selectable = false }, (Action?)null)));
-        AddOutline(items, Element == null ? default : RectOf(Element), Color.Red);
+        var selected = Element == null ? default : RectOf(Element);
+        AddOutline(items, selected, Color.Red);
 
         const float top = 140;
+
+        // The panel moves to the other side when the element gets under it, unless that side covers as much of it.
+        var other = _moverLeft < ScreenWidth / 2 ? 390 : 30;
+        if (Covered(other) < Covered(_moverLeft))
+        {
+            _moverLeft = other;
+        }
         var center = _moverLeft + 110;
         const float middle = top + 68;
         var step = _moveSteps[_moveStep];
@@ -58,6 +65,13 @@ internal sealed partial class EditorSession
         AddPickerButton(items, new UiRect(_moverLeft + 152, top + 116, 60, 16), "Done", EnterCursor);
 
         return items;
+
+        float Covered(float left)
+        {
+            var width = Math.Min(left + 220, selected.X + selected.Width) - Math.Max(left, selected.X);
+            var height = Math.Min(top + 140, selected.Y + selected.Height) - Math.Max(top, selected.Y);
+            return Math.Max(0, width) * Math.Max(0, height);
+        }
     }
 
     private void AddMoveButton(List<(UiPrimitive, Action?)> items, UiRect rect, string caption, float x, float y)

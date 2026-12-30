@@ -396,6 +396,7 @@ public sealed class EditorSessionTests : IDisposable
         }
 
         ClickButton("Save");
+        _dialogs.Respond(new MessageDialogResponse(DialogResponse.LeftButton));
     }
 
     // A button of the toolbar is its background, followed by its caption.
