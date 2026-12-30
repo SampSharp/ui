@@ -1,0 +1,485 @@
+using Moq;
+using SampSharp.OpenMp.Core.Api;
+using Shouldly;
+using Xunit;
+
+namespace SampSharp.Entities.SAMP.UI.Editor.Tests;
+
+public sealed class EditorSessionTests : IDisposable
+{
+    private readonly string _path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.ui.json");
+    private readonly FakeSurface _surface = new();
+    private readonly FakeDialogs _dialogs = new();
+    private readonly FakeTime _time = new();
+    private readonly Mock<Player> _player = new(MockBehavior.Loose, null!, default(IPlayer));
+    private readonly UiEditorService _service;
+    private Keys _keys;
+    private int _upDown;
+    private int _leftRight;
+
+    public EditorSessionTests()
+    {
+        File.WriteAllText(_path, """
+            {
+              "elements": [
+                { "type": "panel", "rect": [100, 100, 50, 50], "color": "#000000" },
+                { "type": "button", "rect": [110, 110, 20, 10], "caption": "Go", "click": "Go", "background": "#000000" }
+              ]
+            }
+            """);
+
+        _player.Setup(x => x.GetKeys(out It.Ref<Keys>.IsAny, out It.Ref<int>.IsAny, out It.Ref<int>.IsAny))
+            .Callback(new GetKeys((out Keys keys, out int upDown, out int leftRight) =>
+            {
+                keys = _keys;
+                upDown = _upDown;
+                leftRight = _leftRight;
+            }));
+
+        var environment = new SampSharpEnvironment(GetType().Assembly, default, default, null!, Environments.Development);
+        _service = new UiEditorService(_surface, _dialogs, environment, new UiEditorOptions(), _time);
+    }
+
+    private delegate void GetKeys(out Keys keys, out int upDown, out int leftRight);
+
+    private EditorSession Session => _service.Find(_player.Object)!;
+
+    public void Dispose()
+    {
+        File.Delete(_path);
+    }
+
+    [Fact]
+    public void Open_should_not_make_buttons_of_the_view_clickable()
+    {
+        Open();
+
+        // The background of the button is the second primitive of the preview.
+        _surface.Handles[1].Applied[0].Selectable.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(Keys.Sprint, 128, 110f, 100f, 50f)]
+    [InlineData((Keys)0, 65408, 99f, 100f, 50f)]
+    [InlineData((Keys)0, -128, 99f, 100f, 50f)]
+    [InlineData(Keys.Walk, 128, 100f, 100f, 51f)]
+    [InlineData(Keys.Crouch, 128, 100.1f, 100f, 50f)]
+    public void Tick_should_move_or_resize_selection(Keys keys, int leftRight, float x, float y, float width)
+    {
+        Open();
+        Session.CancelSelection();
+        _keys = keys;
+        _leftRight = leftRight;
+
+        Session.Tick();
+        Save();
+
+        File.ReadAllText(_path).ShouldContain(FormattableString.Invariant($"\"rect\":[{x},{y},{width},50]"));
+    }
+
+    [Fact]
+    public void Tick_should_wait_before_repeating()
+    {
+        Open();
+        Session.CancelSelection();
+        _upDown = 128;
+
+        Session.Tick();
+        Session.Tick();
+        _time.Now += TimeSpan.FromMilliseconds(400);
+        Session.Tick();
+        Save();
+
+        File.ReadAllText(_path).ShouldContain("[100,102,50,50]");
+    }
+
+    [Fact]
+    public void Tick_should_return_to_cursor_on_enter()
+    {
+        Open();
+        Session.CancelSelection();
+
+        Session.Tick();
+        _keys = Keys.SecondaryAttack;
+        Session.Tick();
+
+        Session.Mode.ShouldBe(EditorMode.Cursor);
+    }
+
+    [Fact]
+    public void Edit_should_keep_the_document_when_the_change_is_invalid()
+    {
+        Open();
+        ClickButton("Edit");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 1, null));
+
+        ClickButton("Custom");
+        _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, "red"));
+
+        // The error stays open until it is answered.
+        Session.Mode.ShouldBe(EditorMode.Dialog);
+        _dialogs.Respond(new MessageDialogResponse(DialogResponse.LeftButton));
+        Session.Mode.ShouldBe(EditorMode.Cursor);
+        Save();
+        File.ReadAllText(_path).ShouldContain("\"color\":\"#000000\"");
+    }
+
+    [Fact]
+    public void Edit_should_offer_the_click_methods_as_a_list()
+    {
+        Open();
+        ClickButton("Next");
+        ClickButton("Edit");
+        var click = Array.FindIndex(EditorDocument.Properties(EditorDocument.Load(File.ReadAllText(_path), new Model()).Elements[1]).ToArray(), x => x.Name == "click");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, click, null));
+
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 1, null));
+        Save();
+
+        File.ReadAllText(_path).ShouldContain("\"click\":\"Stop\"");
+    }
+
+    [Theory]
+    [InlineData(3, "\"font\":\"Pricedown\"")]
+    [InlineData(0, "\"caption\":\"Go\",\"click\":\"Go\"")]
+    public void Edit_should_offer_the_fonts_as_a_list(int row, string expected)
+    {
+        Open();
+        ClickButton("Next");
+        ClickButton("Edit");
+        var font = Array.FindIndex(EditorDocument.Properties(EditorDocument.Load(File.ReadAllText(_path), new Model()).Elements[1]).ToArray(), x => x.Name == "font");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, font, null));
+
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, row, null));
+        Save();
+
+        var saved = File.ReadAllText(_path);
+        saved.ShouldContain(expected);
+        saved.Contains("\"font\"").ShouldBe(row != 0);
+    }
+
+    [Fact]
+    public void Delete_should_remove_the_selected_element_after_confirmation()
+    {
+        Open();
+        ClickButton("Delete");
+
+        _dialogs.Respond(new MessageDialogResponse(DialogResponse.LeftButton));
+        Save();
+
+        File.ReadAllText(_path).ShouldNotContain("panel");
+    }
+
+    [Fact]
+    public void Close_should_ask_before_discarding_changes()
+    {
+        Open();
+        ClickButton("Delete");
+        _dialogs.Respond(new MessageDialogResponse(DialogResponse.LeftButton));
+
+        ClickButton("Close");
+        _service.Find(_player.Object).ShouldNotBeNull();
+        _dialogs.Respond(new MessageDialogResponse(DialogResponse.LeftButton));
+
+        _service.Find(_player.Object).ShouldBeNull();
+        _surface.Handles.ShouldAllBe(x => x.Destroyed);
+    }
+
+    [Fact]
+    public void Open_should_not_cancel_the_cursor_of_a_replaced_session()
+    {
+        Open();
+
+        Open();
+
+        _player.Verify(x => x.CancelSelectTextDraw(), Times.Never);
+        Session.Mode.ShouldBe(EditorMode.Cursor);
+    }
+
+    [Theory]
+    [InlineData(4, "\"type\":\"sprite\"", TextDrawFont.DrawSprite)]
+    [InlineData(5, "\"type\":\"previewModel\"", TextDrawFont.PreviewModel)]
+    public void Add_should_add_a_sprite_or_model_preview(int row, string expected, TextDrawFont font)
+    {
+        Open();
+        ClickButton("Add");
+
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, row, null));
+        Save();
+
+        File.ReadAllText(_path).ShouldContain(expected);
+        _surface.Handles.Any(x => !x.Destroyed && x.Applied[^1].Visible && x.Applied[^1].Font == font).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Edit_should_put_a_box_behind_a_text()
+    {
+        Open();
+        ClickButton("Add");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 1, null));
+        ClickButton("Edit");
+        var box = Array.FindIndex(EditorDocument.Properties(new UiDocumentElement { Type = "text" }).ToArray(), x => x.Name == "box");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, box, null));
+
+        ClickButton("Custom");
+        _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, "#00000080"));
+        Save();
+
+        File.ReadAllText(_path).ShouldContain("\"box\":\"#00000080\"");
+        _surface.Handles.Any(x => !x.Destroyed && x.Applied[^1].BoxColor != null).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Color_picker_should_apply_a_swatch_and_offer_it_as_recent()
+    {
+        Open();
+        ClickButton("Edit");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 1, null));
+        Session.Mode.ShouldBe(EditorMode.ColorPicker);
+
+        ClickColor(Color.FromString("E53935", ColorFormat.RGB));
+        Session.Mode.ShouldBe(EditorMode.ColorPicker);
+        File.ReadAllText(_path).ShouldNotContain("#E53935");
+
+        ClickButton("Confirm");
+
+        Session.Mode.ShouldBe(EditorMode.Cursor);
+        Save();
+        File.ReadAllText(_path).ShouldContain("\"color\":\"#E53935\"");
+
+        ClickButton("Edit");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 1, null));
+        _surface.Handles.Count(x => !x.Destroyed && x.Applied[^1].Selectable && x.Applied[^1].Color == Color.FromString("E53935", ColorFormat.RGB))
+            .ShouldBe(2);
+    }
+
+    [Fact]
+    public void Edit_should_change_the_letters_of_a_text()
+    {
+        Open();
+        ClickButton("Add");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 1, null));
+
+        SelectProperty("letterWidth");
+        _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, "18"));
+        SelectProperty("proportional");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 2, null));
+        SelectProperty("outlineColor");
+        ClickButton("Custom");
+        _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, "#FF0000"));
+        Save();
+
+        File.ReadAllText(_path).ShouldContain("\"letterWidth\":18,\"outlineColor\":\"#FF0000\",\"proportional\":false");
+        var text = _surface.Handles.Last(x => !x.Destroyed && x.Applied[^1].Proportional == false).Applied[^1];
+        text.LetterSize.X.ShouldBe(0.5f);
+        text.OutlineColor.ShouldBe(Color.FromString("FF0000", ColorFormat.RGB));
+    }
+
+    [Theory]
+    [InlineData(4, "sprite", "ld_beat:ch", "LD_BEAT:chit", "\"sprite\":\"LD_BEAT:chit\"")]
+    [InlineData(5, "model", "infernus", null, "\"model\":\"411\"")]
+    public void Edit_should_pick_a_sprite_or_model_from_search_results(int type, string property, string term, string? value, string expected)
+    {
+        Open();
+        ClickButton("Add");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, type, null));
+        ClickButton("Edit");
+        var element = new UiDocumentElement { Type = type == 4 ? "sprite" : "previewModel" };
+        var row = Array.FindIndex(EditorDocument.Properties(element).ToArray(), x => x.Name == property);
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, row, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 0, null));
+        _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, term));
+        Session.Mode.ShouldBe(EditorMode.AssetPicker);
+
+        var cell = _surface.Handles.First(x => !x.Destroyed && x.Applied[^1].Selectable &&
+            (value == null ? x.Applied[^1].Model == 411 : x.Applied[^1].Text == value));
+        Session.Click(cell.Id);
+        ClickButton("Confirm");
+        Save();
+
+        Session.Mode.ShouldBe(EditorMode.Cursor);
+        File.ReadAllText(_path).ShouldContain(expected);
+    }
+
+    [Fact]
+    public void Mover_should_move_and_resize_with_buttons()
+    {
+        Open();
+        ClickButton("Next");
+        var before = EditorDocument.Load(File.ReadAllText(_path), new Model()).Elements[1].Rect!;
+        ClickButton("Adjust");
+        Session.Mode.ShouldBe(EditorMode.Mover);
+
+        ClickButton("Step: 1");
+        ClickButton("Up");
+        ClickButton("Move");
+        ClickButton("Step: 10");
+        ClickButton("Step: 0.1");
+        ClickButton("Up");
+        ClickButton("Done");
+        Save();
+
+        var after = EditorDocument.Load(File.ReadAllText(_path), new Model()).Elements[1].Rect!;
+        after.ShouldBe([before[0], before[1].Value - 10, before[2], before[3].Value - 1]);
+    }
+
+    [Theory]
+    [InlineData(DialogResponse.LeftButton)]
+    [InlineData(DialogResponse.RightButtonOrCancel)]
+    public void Mover_should_warn_before_overwriting_a_binding(DialogResponse answer)
+    {
+        File.WriteAllText(_path,
+            """{"elements":[{"type":"panel","rect":[20,30,"{Health}","{Health}"],"color":"#000000"}]}""");
+        Open();
+        ClickButton("Adjust");
+        ClickButton("Move");
+
+        // Only the height is changed, which is bound.
+        ClickButton("Up");
+        Session.Mode.ShouldBe(EditorMode.Dialog);
+        _dialogs.Respond(new MessageDialogResponse(answer));
+
+        Session.Mode.ShouldBe(EditorMode.Mover);
+        ClickButton("Done");
+        Save();
+        File.ReadAllText(_path).ShouldContain(answer == DialogResponse.LeftButton
+            ? "\"rect\":[20,30,\"{Health}\",49]"
+            : "\"rect\":[20,30,\"{Health}\",\"{Health}\"]");
+    }
+
+    [Fact]
+    public void Rotator_should_turn_a_model_preview_after_confirmation()
+    {
+        Open();
+        ClickButton("Add");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 5, null));
+        ClickButton("Edit");
+        var row = Array.FindIndex(EditorDocument.Properties(new UiDocumentElement { Type = "previewModel" }).ToArray(), x => x.Name == "rotation");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, row, null));
+        Session.Mode.ShouldBe(EditorMode.Rotator);
+
+        ClickButton("+");
+        _surface.Handles.Any(x => !x.Destroyed && x.Applied[^1].Rotation.X == 15).ShouldBeTrue();
+        ClickButton("Confirm");
+        Save();
+
+        File.ReadAllText(_path).ShouldContain("\"rotation\":[15,0,0],\"zoom\":1");
+    }
+
+    private void SelectProperty(string name)
+    {
+        ClickButton("Edit");
+        var row = Array.FindIndex(EditorDocument.Properties(new UiDocumentElement { Type = "text" }).ToArray(), x => x.Name == name);
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, row, null));
+    }
+
+    private void ClickColor(Color color)
+    {
+        Session.Click(_surface.Handles.First(x => !x.Destroyed && x.Applied[^1].Selectable && x.Applied[^1].Color == color).Id);
+    }
+
+    private void Open()
+    {
+        _service.Open(_player.Object, _path, new Model());
+    }
+
+    private void Save()
+    {
+        if (Session.Mode == EditorMode.Adjust)
+        {
+            _keys = 0;
+            _upDown = 0;
+            _leftRight = 0;
+            Session.Tick();
+            _keys = Keys.SecondaryAttack;
+            Session.Tick();
+        }
+
+        ClickButton("Save");
+    }
+
+    // A button of the toolbar is its background, followed by its caption.
+    private void ClickButton(string caption)
+    {
+        var alive = _surface.Handles.Where(x => !x.Destroyed).ToList();
+        var index = alive.FindIndex(x => x.Applied[^1].Text == caption);
+
+        Session.Click(alive[index - 1].Id);
+    }
+
+    public sealed class Model
+    {
+        public float Health { get; } = 50;
+
+        public void Go()
+        {
+        }
+
+        public void Stop(Player player)
+        {
+        }
+    }
+
+    private sealed class FakeTime : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = DateTimeOffset.UnixEpoch;
+
+        public override DateTimeOffset GetUtcNow()
+        {
+            return Now;
+        }
+    }
+
+    private sealed class FakeDialogs : IDialogService
+    {
+        private Action<object>? _respond;
+
+        public void Show<TResponse>(Player player, IDialog<TResponse> dialog, Action<TResponse> responseHandler) where TResponse : struct
+        {
+            _respond = x => responseHandler((TResponse)x);
+        }
+
+        public Task<TResponse> ShowAsync<TResponse>(Player player, IDialog<TResponse> dialog) where TResponse : struct
+        {
+            throw new NotSupportedException();
+        }
+
+        public void Respond(object response)
+        {
+            var respond = _respond.ShouldNotBeNull();
+            _respond = null;
+            respond(response);
+        }
+    }
+
+    private sealed class FakeSurface : IUiSurface
+    {
+        public List<FakeHandle> Handles { get; } = [];
+
+        public IReadOnlyList<IUiHandle> Create(Player player, int count)
+        {
+            var created = Enumerable.Range(0, count).Select(_ => new FakeHandle()).ToList();
+            Handles.AddRange(created);
+            return created;
+        }
+    }
+
+    private sealed class FakeHandle : IUiHandle
+    {
+        public EntityId Id { get; } = EntityId.NewEntityId();
+
+        public List<UiPrimitive> Applied { get; } = [];
+
+        public bool Destroyed { get; private set; }
+
+        public void Apply(in UiPrimitive state, UiPrimitive? previous)
+        {
+            Applied.Add(state);
+        }
+
+        public void Destroy()
+        {
+            Destroyed = true;
+        }
+    }
+}

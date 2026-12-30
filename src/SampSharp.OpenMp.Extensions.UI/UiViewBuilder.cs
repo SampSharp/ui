@@ -7,6 +7,8 @@ namespace SampSharp.Entities.SAMP.UI;
 public sealed class UiViewBuilder<TModel> where TModel : class
 {
     private readonly List<UiElement<TModel>> _elements = [];
+    private Func<TModel, UiRect>? _nextRect;
+    private bool _nextHeightFollowsRect;
 
     internal UiViewBuilder()
     {
@@ -17,8 +19,10 @@ public sealed class UiViewBuilder<TModel> where TModel : class
     /// </summary>
     public UiViewBuilder<TModel> Panel(UiRect rect, UiValue<TModel, Color> color, Func<TModel, bool>? visible = null)
     {
+        var area = Area(rect);
+
         _elements.Add(new UiElement<TModel>(1,
-            (model, target) => target[0] = UiPrimitive.Rectangle(rect, color.Get(model), visible?.Invoke(model) ?? true)));
+            (model, target) => target[0] = UiPrimitive.Rectangle(area.Get(model), color.Get(model), visible?.Invoke(model) ?? true)));
         return this;
     }
 
@@ -30,9 +34,16 @@ public sealed class UiViewBuilder<TModel> where TModel : class
     {
         style ??= new UiTextStyle();
         var textColor = color ?? Color.White;
+        var heightFollowsRect = _nextHeightFollowsRect;
+        var area = Area(rect);
 
-        _elements.Add(new UiElement<TModel>(1,
-            (model, target) => target[0] = UiPrimitive.Label(rect, text.Get(model), style, textColor.Get(model), visible?.Invoke(model) ?? true)));
+        _elements.Add(new UiElement<TModel>(1, (model, target) =>
+        {
+            var at = area.Get(model);
+            var textStyle = heightFollowsRect ? style with { Height = at.Height } : style;
+
+            target[0] = UiPrimitive.Label(at, text.Get(model), textStyle, textColor.Get(model), visible?.Invoke(model) ?? true);
+        }));
         return this;
     }
 
@@ -43,6 +54,7 @@ public sealed class UiViewBuilder<TModel> where TModel : class
         Func<TModel, bool>? visible = null)
     {
         ArgumentNullException.ThrowIfNull(fraction);
+        var area = Area(rect);
 
         _elements.Add(new UiElement<TModel>(2, (model, target) =>
         {
@@ -50,8 +62,9 @@ public sealed class UiViewBuilder<TModel> where TModel : class
             var value = fraction(model);
             value = float.IsNaN(value) ? 0 : float.Clamp(value, 0, 1);
 
-            target[0] = UiPrimitive.Rectangle(rect, background, isVisible);
-            target[1] = UiPrimitive.Rectangle(rect with { Width = rect.Width * value }, fill.Get(model), isVisible);
+            var at = area.Get(model);
+            target[0] = UiPrimitive.Rectangle(at, background, isVisible);
+            target[1] = UiPrimitive.Rectangle(at with { Width = at.Width * value }, fill.Get(model), isVisible);
         }));
         return this;
     }
@@ -65,16 +78,64 @@ public sealed class UiViewBuilder<TModel> where TModel : class
         ArgumentNullException.ThrowIfNull(click);
 
         style ??= new UiTextStyle { Alignment = TextDrawAlignment.Center };
-        var textRect = rect with { Y = rect.Y + (rect.Height - style.Height) / 2, Height = style.Height };
+        var area = Area(rect);
 
         _elements.Add(new UiElement<TModel>(2, (model, target) =>
         {
             var isVisible = visible?.Invoke(model) ?? true;
 
-            target[0] = UiPrimitive.Rectangle(rect, background.Get(model), isVisible, selectable: true);
+            var at = area.Get(model);
+            var textRect = at with { Y = at.Y + (at.Height - style.Height) / 2, Height = style.Height };
+
+            target[0] = UiPrimitive.Rectangle(at, background.Get(model), isVisible, selectable: true);
             target[1] = UiPrimitive.Label(textRect, caption.Get(model), style, Color.White, isVisible);
         }, click));
         return this;
+    }
+
+    /// <summary>
+    /// Adds a sprite of a texture dictionary, such as <c>"LD_BEAT:chit"</c>. It is hidden while the name is empty.
+    /// </summary>
+    public UiViewBuilder<TModel> Sprite(UiRect rect, UiValue<TModel, string> sprite, UiValue<TModel, Color>? color = null,
+        Func<TModel, bool>? visible = null)
+    {
+        var tint = color ?? Color.White;
+        var area = Area(rect);
+
+        _elements.Add(new UiElement<TModel>(1,
+            (model, target) => target[0] = UiPrimitive.Sprite(area.Get(model), sprite.Get(model), tint.Get(model), visible?.Invoke(model) ?? true)));
+        return this;
+    }
+
+    /// <summary>
+    /// Adds a preview of a 3D model: an object, a skin or a vehicle.
+    /// </summary>
+    public UiViewBuilder<TModel> PreviewModel(UiRect rect, UiValue<TModel, int> model, UiPreviewOptions? options = null,
+        UiValue<TModel, Color>? color = null, Func<TModel, bool>? visible = null)
+    {
+        options ??= new UiPreviewOptions();
+        var tint = color ?? Color.White;
+        var area = Area(rect);
+
+        _elements.Add(new UiElement<TModel>(1,
+            (state, target) => target[0] = UiPrimitive.Preview(area.Get(state), model.Get(state), options, tint.Get(state), visible?.Invoke(state) ?? true)));
+        return this;
+    }
+
+    // Binds the rectangle of the next element to the model, in which case the rectangle passed to it is ignored.
+    internal void BindNextRect(Func<TModel, UiRect>? rect, bool heightFollowsRect)
+    {
+        _nextRect = rect;
+        _nextHeightFollowsRect = heightFollowsRect;
+    }
+
+    private UiValue<TModel, UiRect> Area(UiRect rect)
+    {
+        var bound = _nextRect;
+        _nextRect = null;
+        _nextHeightFollowsRect = false;
+
+        return bound == null ? rect : bound;
     }
 
     internal UiView<TModel> Build()

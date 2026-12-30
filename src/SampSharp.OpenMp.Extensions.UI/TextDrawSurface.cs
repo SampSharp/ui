@@ -33,6 +33,8 @@ internal sealed class TextDrawSurface(IWorldService worldService) : IUiSurface
 
     private sealed class Handle(PlayerTextDraw textDraw) : IUiHandle
     {
+        private readonly bool _proportional = textDraw.Proportional;
+
         public EntityId Id { get; } = textDraw.Entity;
 
         public void Apply(in UiPrimitive state, UiPrimitive? previous)
@@ -68,7 +70,33 @@ internal sealed class TextDrawSurface(IWorldService worldService) : IUiSurface
             textDraw.ForeColor = state.Color;
             textDraw.Outline = state.Outline;
             textDraw.Shadow = state.Shadow;
+            textDraw.UseBox = state.BoxColor != null;
+
+            if (state.BoxColor is { } boxColor)
+            {
+                textDraw.BoxColor = boxColor;
+            }
+
             textDraw.Selectable = state.Selectable;
+            textDraw.Proportional = state.Proportional ?? _proportional;
+
+            if (state.Font == TextDrawFont.PreviewModel)
+            {
+                textDraw.PreviewModel = state.Model;
+                textDraw.BackColor = state.BackColor;
+                textDraw.SetPreviewRotation(state.Rotation, state.Zoom);
+
+                if (state.VehicleColors is var (first, second))
+                {
+                    textDraw.SetPreviewVehicleColor(first, second);
+                }
+            }
+            else if (state.OutlineColor != null || previous?.OutlineColor != null || previous?.Font == TextDrawFont.PreviewModel)
+            {
+                // The back color of a preview is its background; for text it is the color of the outline and shadow.
+                textDraw.BackColor = state.OutlineColor ?? Color.Black;
+            }
+
             textDraw.Show();
         }
 

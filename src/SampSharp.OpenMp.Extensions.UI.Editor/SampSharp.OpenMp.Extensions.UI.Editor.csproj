@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>In-game editor for the views of SampSharp.OpenMp.Extensions.UI. Meant for development servers.</Description>
+    <RootNamespace>SampSharp.Entities.SAMP.UI.Editor</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../SampSharp.OpenMp.Extensions.UI/SampSharp.OpenMp.Extensions.UI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SampSharp.OpenMp.Extensions.UI.Editor.Tests" />
+  </ItemGroup>
+
+</Project>

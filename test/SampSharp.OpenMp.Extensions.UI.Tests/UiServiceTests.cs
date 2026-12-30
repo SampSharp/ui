@@ -83,13 +83,11 @@ public class UiServiceTests
 
     private sealed class Model : UiViewModel
     {
-        private string _name = "a";
-
         public string Name
         {
-            get => _name;
-            set => SetProperty(ref _name, value);
-        }
+            get;
+            set => SetProperty(ref field, value);
+        } = "a";
 
         public int Count { get; set; }
     }

@@ -10,10 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/SampSharp.OpenMp.Extensions.UI/SampSharp.OpenMp.Extensions.UI.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Update="hud.ui.json" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="../../src/SampSharp.OpenMp.Extensions.UI.Editor/SampSharp.OpenMp.Extensions.UI.Editor.csproj" />
   </ItemGroup>
 
 </Project>

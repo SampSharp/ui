@@ -1,0 +1,40 @@
+# SampSharp UI editor
+
+An in-game editor for the `*.ui.json` files of `SampSharp.OpenMp.Extensions.UI`. It is a proof of concept for development
+servers: it writes files on the server.
+
+```csharp
+context.UseEntities()
+    .UsePlayerUiEditor();
+```
+
+```csharp
+[PlayerCommand("uiedit")]
+public void Edit(Player player, IUiEditorService editor)
+{
+    // Only allow this for players who may change the game mode.
+    editor.Open(player, pathOfTheSourceFile, new HudModel());
+}
+```
+
+The sample model provides the values which are shown while editing.
+
+| Mode | Controls |
+|---|---|
+| Cursor | Click an element to select it, or a button of the toolbar. `Prev` and `Next` select elements which are hard to click. Esc adjusts |
+| Adjust (frozen) | Movement keys move the selection, with walk they resize it, with sprint in steps of 10, with crouch in steps of 0.1. Enter returns to the cursor |
+
+`Edit` changes texts, colours, bindings and the exact position, `Add` and `Delete` add and remove elements, `Save` writes the
+file. The editor works in the `Development` environment only, unless `AllowOutsideDevelopment` is set. Comments in the file
+are not preserved.
+
+`Adjust` shows buttons which move or resize the selected element; `Step` switches between 1, 10 and 0.1, and `Keys` uses the
+movement keys instead. Adjusting a value which is bound to the model asks for confirmation, as it replaces the binding.
+
+The rotation and zoom of a model preview are changed with buttons (`rotation` or `zoom`).
+
+A sprite or model is found by searching (`Search`) and picked from pages of previews, or typed (`Custom value`).
+The model search knows vehicles, weapons and skins; objects are typed by their ID.
+
+A color is picked from a grid of swatches or the recently used colors, which shows a preview until `Confirm` applies it; `Custom` asks for a value or a binding, and `None`
+removes an optional color. The recent colors are kept while the server runs.
