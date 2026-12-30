@@ -163,7 +163,8 @@ internal sealed partial class EditorSession
         ShowPropertyInput(property);
     }
 
-    private void ShowPropertyInput((string Name, string? Value) property)
+    // By default the value is applied, and both answers return to the cursor.
+    private void ShowPropertyInput((string Name, string? Value) property, Action? back = null, Action<string>? accept = null)
     {
         var dialog = new InputDialog(Caption(property.Name),
             $"Current: {property.Value}\nFormat: {Format(property.Name)}\n{_document.Bindings}\nLeave empty to remove.", "OK", "Back");
@@ -173,11 +174,22 @@ internal sealed partial class EditorSession
             if (response.Response == DialogResponse.LeftButton)
             {
                 var value = response.InputText?.Trim() ?? string.Empty;
+
+                if (accept != null)
+                {
+                    accept(value);
+                    return;
+                }
+
                 TryChange(() =>
                 {
                     _document.SetProperty(_selected, property.Name, value);
                     Remember(value);
                 });
+            }
+            else
+            {
+                back?.Invoke();
             }
         });
     }

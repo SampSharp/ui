@@ -3,11 +3,11 @@
   "elements": [
     {"type":"panel","rect":[495,110,120,70],"color":"#000000A0"},
     {"type":"text","rect":[500,114,110,10],"text":"{Time}","outlineColor":"#1B5E20"},
-    {"type":"text","rect":[500,128,110,10],"visible":"{ShowWarning}","text":"HP: {Health}"},
-    {"type":"progressBar","rect":[500,142,110,8],"value":"{Health}","max":100,"fill":"#FF0000","background":"#3C0000"},
-    {"type":"button","rect":[500,156,52,18],"background":"#006E00","caption":"Heal","click":"Heal"},
+    {"type":"text","rect":[500,128,110,10],"text":"Health: {Health}"},
+    {"type":"progressBar","rect":[500,142,110,8],"value":"{Health}","max":100,"fill":"#FDD835","background":"#3C0000"},
+    {"type":"button","rect":[500,156,52,18],"visible":"{LowHealth}","background":"#006E00","caption":"Heal","click":"Heal"},
     {"type":"button","rect":[558,156,52,18],"background":"#6E0000","caption":"Close","click":"Close"},
-    {"type":"sprite","rect":[599,115,12,12],"visible":"{LowHealth}","sprite":"hud:radar_propertyR"},
-    {"type":"previewModel","rect":[381,6.8,99,100],"background":"#00000080","model":"411","rotation":[-15,0,30],"zoom":1,"vehicleColors":[1,1]}
+    {"type":"sprite","rect":[599,15,18,18],"visible":"{ShowWarning}","sprite":"hud:radar_propertyR"},
+    {"type":"previewModel","rect":[518,327.8,99,100],"background":"#00000080","model":"422","rotation":[-15,0,90],"zoom":1,"vehicleColors":[255,255]}
   ]
 }

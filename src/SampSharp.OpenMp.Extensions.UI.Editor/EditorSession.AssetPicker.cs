@@ -57,7 +57,14 @@ internal sealed partial class EditorSession
 
             if (matches.Length == 0)
             {
-                ShowError($"Nothing matches \"{term}\".");
+                var none = new MessageDialog("No results", $"Nothing matches \"{term}\".", "Search again", "Back");
+                ShowDialog(none, again =>
+                {
+                    if (again.Response == DialogResponse.LeftButton)
+                    {
+                        ShowSearch(property);
+                    }
+                });
                 return;
             }
 

@@ -25,6 +25,11 @@ internal sealed partial class EditorSession
     {
         _pickerProperty = property;
         _pickedColor = null;
+        ResumeColorPicker();
+    }
+
+    private void ResumeColorPicker()
+    {
         Mode = EditorMode.ColorPicker;
         Render();
         _player.SelectTextDraw(Hover);
@@ -82,7 +87,7 @@ internal sealed partial class EditorSession
         AddMarker(items, marked);
 
         AddPickerButton(items, new UiRect(left + 11, top + 170, 62, 16), "Confirm", _pickedColor == null ? null : ConfirmColor);
-        AddPickerButton(items, new UiRect(left + 80, top + 170, 62, 16), "Custom", () => ShowPropertyInput(property));
+        AddPickerButton(items, new UiRect(left + 80, top + 170, 62, 16), "Custom", () => ShowPropertyInput(property, ResumeColorPicker));
         AddPickerButton(items, new UiRect(left + 149, top + 170, 62, 16), "Back", EnterCursor);
 
         if (IsOptionalColor(property.Name))

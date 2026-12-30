@@ -380,6 +380,28 @@ public sealed class EditorSessionTests : IDisposable
             : "\"rect\":[20,30,\"{Health}\",\"{Health}\"]");
     }
 
+    [Theory]
+    [InlineData(DialogResponse.RightButtonOrCancel, "", "\"rotation\":[15,0,0]")]
+    [InlineData(DialogResponse.LeftButton, "30 0 90", "\"rotation\":[30,0,90]")]
+    public void Rotator_should_keep_its_values_after_the_custom_input(DialogResponse answer, string text, string expected)
+    {
+        Open();
+        ClickButton("Add");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 5, null));
+        ClickButton("Edit");
+        var row = Array.FindIndex(EditorDocument.Properties(new UiDocumentElement { Type = "previewModel" }).ToArray(), x => x.Name == "rotation");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, row, null));
+        ClickButton("+");
+        ClickButton("Custom");
+
+        _dialogs.Respond(new InputDialogResponse(answer, text));
+
+        Session.Mode.ShouldBe(EditorMode.Rotator);
+        ClickButton("Confirm");
+        Save();
+        File.ReadAllText(_path).ShouldContain(expected);
+    }
+
     [Fact]
     public void Rotator_should_turn_a_model_preview_after_confirmation()
     {

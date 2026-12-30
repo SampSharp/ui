@@ -23,6 +23,11 @@ internal sealed partial class EditorSession
         }
 
         _zoom = Element?.Zoom ?? 1;
+        ResumeRotator();
+    }
+
+    private void ResumeRotator()
+    {
         Mode = EditorMode.Rotator;
         Render();
         _player.SelectTextDraw(Hover);
@@ -70,12 +75,31 @@ internal sealed partial class EditorSession
             _angleStep = (_angleStep + 1) % _angleSteps.Length;
             Render();
         });
-        AddPickerButton(items, new UiRect(left + 115, top + 108, 95, 16), "Custom", () =>
-            ShowPropertyInput(("rotation", Element?.Rotation == null ? null : string.Join(' ', Element.Rotation))));
+        AddPickerButton(items, new UiRect(left + 115, top + 108, 95, 16), "Custom", ShowRotationInput);
         AddPickerButton(items, new UiRect(left + 10, top + 129, 95, 16), "Back", EnterCursor);
         AddPickerButton(items, new UiRect(left + 115, top + 129, 95, 16), "Confirm", ConfirmRotation);
 
         return items;
+    }
+
+    // Typed angles are shown in the rotator, where they are still to be confirmed.
+    private void ShowRotationInput()
+    {
+        ShowPropertyInput(("rotation", RotatorChanges()[0].Value), ResumeRotator, value =>
+        {
+            var parts = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var angles = new float[3];
+
+            if (parts.Length != 0 && (parts.Length != 3 || parts.Where((x, i) =>
+                    !float.TryParse(x, NumberStyles.Float, CultureInfo.InvariantCulture, out angles[i]) || !float.IsFinite(angles[i])).Any()))
+            {
+                ShowDialog(new MessageDialog("Not possible", $"\"{value}\" is not three numbers.", "OK"), _ => ResumeRotator());
+                return;
+            }
+
+            angles.CopyTo(_angles, 0);
+            ResumeRotator();
+        });
     }
 
     // The fourth axis is the zoom.
