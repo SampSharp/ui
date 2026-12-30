@@ -79,27 +79,50 @@ internal sealed partial class EditorSession
     private void AddToolbar(List<(UiPrimitive, Action?)> items, UiRect selected)
     {
         // Out of the way of the selected element.
-        var top = selected.Y + selected.Height > 390 ? 8 : 400;
+        var top = selected.Y + selected.Height > 374 ? 8 : 384;
 
-        items.Add((UiPrimitive.Rectangle(new UiRect(80, top, 480, 42), new Color(0, 0, 0, 200), true), null));
+        items.Add((UiPrimitive.Rectangle(new UiRect(80, top, 480, 58), new Color(0, 0, 0, 200), true), null));
 
-        (string Caption, Action Click)[] buttons =
+        // The upper row works on the elements, the lower one on the file.
+        AddToolbarRow(items, top + 3,
         [
             ("Prev", () => Select(_selected - 1)),
             ("Next", () => Select(_selected + 1)),
-            ("Adjust", EnterMover),
             ("Edit", ShowProperties),
+            ("Adjust", EnterMover),
             ("Add", ShowAdd),
-            ("Delete", ShowDelete),
+            ("Delete", ShowDelete)
+        ]);
+        AddToolbarRow(items, top + 19,
+        [
             ("Undo", Undo),
             ("Redo", Redo),
             ("Save", RequestSave),
             ("Close", RequestClose)
-        ];
+        ]);
+
+        var status = Element == null
+            ? "No elements, use Add"
+            : FormattableString.Invariant(
+                $"{_selected + 1}/{_document.Elements.Count} {Element.Type}: {selected.X} {selected.Y} {selected.Width} {selected.Height}");
+        var help = Mode == EditorMode.Adjust
+            ? KeyHelp()
+            : "Click an element or a button. Esc: adjust with the keys";
+
+        items.Add((UiPrimitive.Label(new UiRect(84, top + 36, 472, 8), _document.IsModified ? status + " (unsaved)" : status, _statusStyle,
+            Color.White, true), null));
+        items.Add((UiPrimitive.Label(new UiRect(84, top + 47, 472, 8), help, _statusStyle, Color.White, true), null));
+    }
+
+    // A row of buttons in the middle of the toolbar.
+    private void AddToolbarRow(List<(UiPrimitive, Action?)> items, float y, (string Caption, Action Click)[] buttons)
+    {
+        const float spacing = 79;
+        var left = 320 - buttons.Length * spacing / 2 + 2;
 
         for (var i = 0; i < buttons.Length; i++)
         {
-            var rect = new UiRect(84 + i * 47.5f, top + 3, 44, 13);
+            var rect = new UiRect(left + i * spacing, y, 75, 13);
             var available = buttons[i].Caption switch
             {
                 "Undo" => _document.CanUndo,
@@ -111,18 +134,6 @@ internal sealed partial class EditorSession
             items.Add((UiPrimitive.Label(rect with { Y = rect.Y + 2 }, buttons[i].Caption, _buttonStyle, available ? Color.White : Color.Gray,
                 true), null));
         }
-
-        var status = Element == null
-            ? "No elements, use Add"
-            : FormattableString.Invariant(
-                $"{_selected + 1}/{_document.Elements.Count} {Element.Type}: {selected.X} {selected.Y} {selected.Width} {selected.Height}");
-        var help = Mode == EditorMode.Adjust
-            ? KeyHelp()
-            : "Click an element or a button. Esc: adjust with the keys";
-
-        items.Add((UiPrimitive.Label(new UiRect(84, top + 20, 472, 8), _document.IsModified ? status + " (unsaved)" : status, _statusStyle,
-            Color.White, true), null));
-        items.Add((UiPrimitive.Label(new UiRect(84, top + 31, 472, 8), help, _statusStyle, Color.White, true), null));
     }
 
     private void Undo()
