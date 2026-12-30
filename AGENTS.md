@@ -12,7 +12,9 @@
   - `UiView` and `UiViewBuilder` define views; `UiPrimitive` translates rectangles into text draw properties.
   - `UiInstance` compares rendered primitives and applies the differences; `UiService` and `UiSystem` manage them.
   - `UiDocument`, `UiDocumentLoader` and `UiBindings` load `*.ui.json` files.
-- `test/SampSharp.OpenMp.Extensions.UI.Tests`: xUnit v3 and Shouldly, with the fakes in `Fakes.cs`.
+- `src/SampSharp.OpenMp.Extensions.UI.Editor`: `EditorSession` is the editor of one player (partial: input, screen, dialogs), `EditorDocument`
+  the file being edited.
+- `test/<project>.Tests`: xUnit v3 and Shouldly.
 - `test/TestMode.UI`: a game mode to try the views with a client.
 
 ## Text draws

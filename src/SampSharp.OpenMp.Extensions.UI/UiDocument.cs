@@ -36,7 +36,7 @@ internal sealed class UiDocument
 internal sealed class UiDocumentElement
 {
     public string? Type { get; set; }
-    public float[]? Rect { get; set; }
+    public UiNumber[]? Rect { get; set; }
     public string? Visible { get; set; }
     public string? Color { get; set; }
     public string? Text { get; set; }
@@ -46,9 +46,18 @@ internal sealed class UiDocumentElement
     public string? Background { get; set; }
     public string? Caption { get; set; }
     public string? Click { get; set; }
+    public string? Sprite { get; set; }
+    public string? Model { get; set; }
+    public float[]? Rotation { get; set; }
+    public float? Zoom { get; set; }
+    public int[]? VehicleColors { get; set; }
     public float? Height { get; set; }
     public string? Font { get; set; }
     public string? Align { get; set; }
     public int? Outline { get; set; }
     public int? Shadow { get; set; }
+    public string? Box { get; set; }
+    public float? LetterWidth { get; set; }
+    public string? OutlineColor { get; set; }
+    public bool? Proportional { get; set; }
 }

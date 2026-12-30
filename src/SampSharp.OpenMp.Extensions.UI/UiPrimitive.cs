@@ -22,6 +22,36 @@ internal readonly record struct UiPrimitive
     public bool Selectable { get; init; }
     public int Outline { get; init; }
     public int Shadow { get; init; }
+    public Color? BoxColor { get; init; }
+    public Color? OutlineColor { get; init; }
+    public bool? Proportional { get; init; }
+
+    // Only used by model previews.
+    public int Model { get; init; }
+    public Color BackColor { get; init; }
+    public Vector3 Rotation { get; init; }
+    public float Zoom { get; init; }
+    public (int First, int Second)? VehicleColors { get; init; }
+
+    // A sprite of a texture dictionary, such as "LD_BEAT:chit".
+    public static UiPrimitive Sprite(UiRect rect, string? sprite, Color color, bool visible)
+    {
+        return Rectangle(rect, color, visible && !string.IsNullOrEmpty(sprite)) with { Text = sprite ?? string.Empty };
+    }
+
+    public static UiPrimitive Preview(UiRect rect, int model, UiPreviewOptions options, Color color, bool visible)
+    {
+        return Rectangle(rect, color, visible) with
+        {
+            Text = "_",
+            Font = TextDrawFont.PreviewModel,
+            Model = model,
+            BackColor = options.Background,
+            Rotation = options.Rotation,
+            Zoom = options.Zoom,
+            VehicleColors = options.VehicleColors
+        };
+    }
 
     // A sprite has an exact size and click area, unlike the box of a text draw.
     public static UiPrimitive Rectangle(UiRect rect, Color color, bool visible, bool selectable = false)
@@ -51,19 +81,23 @@ internal readonly record struct UiPrimitive
         };
 
         var letterHeight = style.Height * LetterHeightFactor;
+        var letterWidth = (style.LetterWidth ?? style.Height) * LetterHeightFactor * LetterAspect;
 
         return new UiPrimitive
         {
             Visible = visible && !string.IsNullOrEmpty(text),
             Position = new Vector2(x, rect.Y),
-            LetterSize = new Vector2(letterHeight * LetterAspect, letterHeight),
+            LetterSize = new Vector2(letterWidth, letterHeight),
             TextSize = textSize,
             Text = text ?? string.Empty,
             Color = color,
             Font = style.Font,
             Alignment = style.Alignment,
             Outline = style.Outline,
-            Shadow = style.Shadow
+            Shadow = style.Shadow,
+            BoxColor = style.BoxColor,
+            OutlineColor = style.OutlineColor,
+            Proportional = style.Proportional
         };
     }
 }

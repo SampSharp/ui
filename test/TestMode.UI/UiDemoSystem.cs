@@ -1,7 +1,9 @@
+using System.Runtime.CompilerServices;
 using SampSharp.Entities;
 using SampSharp.Entities.SAMP;
 using SampSharp.Entities.SAMP.Commands;
 using SampSharp.Entities.SAMP.UI;
+using SampSharp.Entities.SAMP.UI.Editor;
 
 namespace TestMode.UI;
 
@@ -16,6 +18,29 @@ public class UiDemoSystem : ISystem
         .Button(new UiRect(558, 156, 52, 18), "Close", x => x.Model.Close(x), new Color(110, 0, 0)));
 
     private readonly Dictionary<Player, UiInstance<HudModel>> _instances = [];
+    private readonly HashSet<Player> _warnings = [];
+
+    // Toggles HudModel.ShowWarning, to try out "visible".
+    [PlayerCommand("uiwarning")]
+    public void Warning(Player player)
+    {
+        var show = _warnings.Add(player) || !_warnings.Remove(player);
+
+        if (_instances.TryGetValue(player, out var instance))
+        {
+            instance.Model.ShowWarning = show;
+        }
+
+        player.SendClientMessage(Color.White, $"ShowWarning is now {show}");
+    }
+
+    // Sets the health, to try out bindings.
+    [PlayerCommand("hp")]
+    public void Health(Player player, float health)
+    {
+        player.Health = health;
+        player.SendClientMessage(Color.White, $"Health is now {health}");
+    }
 
     [PlayerCommand("uidemo")]
     public void Demo(Player player, IUiService uiService)
@@ -23,19 +48,45 @@ public class UiDemoSystem : ISystem
         Show(player, uiService, _hud);
     }
 
-    // The file is read on each use, so it can be changed while the server is running.
+    // The source file is read on each use, so it can be changed while the server is running.
     [PlayerCommand("uijson")]
     public void Json(Player player, IUiService uiService)
     {
         try
         {
-            var path = Path.Combine(Path.GetDirectoryName(typeof(UiDemoSystem).Assembly.Location) ?? ".", "hud.ui.json");
+            var path = HudPath();
             Show(player, uiService, UiView.Parse<HudModel>(File.ReadAllText(path)));
         }
         catch (Exception e) when (e is UiDocumentException or IOException)
         {
             player.SendClientMessage(Color.Red, e.Message);
         }
+    }
+
+    // Every player of this test game mode may edit the HUD.
+    [PlayerCommand("uiedit")]
+    public void Edit(Player player, IUiEditorService editor)
+    {
+        if (_instances.Remove(player, out var existing))
+        {
+            existing.Close();
+        }
+
+        try
+        {
+            // The preview shows elements which are bound to the booleans.
+            editor.Open(player, HudPath(), new HudModel { Time = "12:34:56", Health = 25, ShowWarning = true });
+        }
+        catch (Exception e) when (e is UiDocumentException or IOException)
+        {
+            player.SendClientMessage(Color.Red, e.Message);
+        }
+    }
+
+    // The source file, so saved changes end up in the project.
+    private static string HudPath([CallerFilePath] string source = "")
+    {
+        return Path.Combine(Path.GetDirectoryName(source)!, "hud.ui.json");
     }
 
     [Timer(500)]
@@ -61,7 +112,7 @@ public class UiDemoSystem : ISystem
             existing.Close();
         }
 
-        var instance = uiService.Show(player, view, new HudModel());
+        var instance = uiService.Show(player, view, new HudModel { ShowWarning = _warnings.Contains(player) });
         Update(instance);
         _instances[player] = instance;
         player.SelectTextDraw(Color.Yellow);
@@ -76,19 +127,24 @@ public class UiDemoSystem : ISystem
 
 public sealed class HudModel : UiViewModel
 {
-    private string _time = string.Empty;
-    private float _health;
+    public bool LowHealth => Health < 30;
+
+    public bool ShowWarning
+    {
+        get;
+        set => SetProperty(ref field, value);
+    }
 
     public string Time
     {
-        get => _time;
-        set => SetProperty(ref _time, value);
-    }
+        get;
+        set => SetProperty(ref field, value);
+    } = string.Empty;
 
     public float Health
     {
-        get => _health;
-        set => SetProperty(ref _health, value);
+        get;
+        set => SetProperty(ref field, value);
     }
 
     public void Heal(Player player)

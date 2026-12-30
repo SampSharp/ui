@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Numerics;
+
 namespace SampSharp.Entities.SAMP.UI;
 
 // Builds a view from a document, using the same builder as handwritten views.
@@ -24,6 +27,16 @@ internal static class UiDocumentLoader<TModel> where TModel : class
         });
     }
 
+    public static Func<TModel, float> Coordinate(UiNumber number)
+    {
+        if (number.Binding == null)
+        {
+            return _ => number.Value;
+        }
+
+        return UiBindings<TModel>.Value(number.Binding, Convert.ToSingle, _numbers);
+    }
+
     private static void Add(UiViewBuilder<TModel> ui, UiDocumentElement element)
     {
         if (element.Rect is not [var x, var y, var width, var height])
@@ -31,7 +44,15 @@ internal static class UiDocumentLoader<TModel> where TModel : class
             throw new UiDocumentException("\"rect\" must be [x, y, width, height].");
         }
 
-        var rect = new UiRect(x, y, width, height);
+        var rect = new UiRect(x.Value, y.Value, width.Value, height.Value);
+
+        if (element.Rect.Any(n => n.Binding != null))
+        {
+            var (left, top, right, bottom) = (Coordinate(x), Coordinate(y), Coordinate(width), Coordinate(height));
+            ui.BindNextRect(model => new UiRect(left(model), top(model), right(model), bottom(model)),
+                element.Type == "text" && element.Height == null);
+        }
+
         var visible = element.Visible == null
             ? null
             : UiBindings<TModel>.Value(element.Visible, v => (bool)v, typeof(bool));
@@ -56,9 +77,55 @@ internal static class UiDocumentLoader<TModel> where TModel : class
                     UiBindings<TModel>.Click(Required(element.Click, "click")), ColorValue(Required(element.Background, "background")),
                     Style(element, TextDrawAlignment.Center), visible);
                 break;
+            case "sprite":
+                ui.Sprite(rect, UiBindings<TModel>.Text(Required(element.Sprite, "sprite")),
+                    element.Color == null ? default(UiValue<TModel, Color>?) : ColorValue(element.Color), visible);
+                break;
+            case "previewModel":
+                ui.PreviewModel(rect, ModelValue(Required(element.Model, "model")), Preview(element),
+                    element.Color == null ? default(UiValue<TModel, Color>?) : ColorValue(element.Color), visible);
+                break;
             default:
                 throw new UiDocumentException($"Unknown type \"{element.Type}\".");
         }
+    }
+
+    // A model ID such as "411", or a binding such as "{Vehicle}".
+    private static UiValue<TModel, int> ModelValue(string value)
+    {
+        if (value.StartsWith('{'))
+        {
+            return UiBindings<TModel>.Value(value, Convert.ToInt32, _numbers);
+        }
+
+        return int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var id)
+            ? id
+            : throw new UiDocumentException($"\"{value}\" is not a model ID or a binding.");
+    }
+
+    private static UiPreviewOptions Preview(UiDocumentElement element)
+    {
+        var options = new UiPreviewOptions();
+
+        if (element.Rotation != null)
+        {
+            options = element.Rotation is [var x, var y, var z]
+                ? options with { Rotation = new Vector3(x, y, z) }
+                : throw new UiDocumentException("\"rotation\" must be [x, y, z].");
+        }
+
+        if (element.VehicleColors != null)
+        {
+            options = element.VehicleColors is [var first, var second]
+                ? options with { VehicleColors = (first, second) }
+                : throw new UiDocumentException("\"vehicleColors\" must be [first, second].");
+        }
+
+        return options with
+        {
+            Background = element.Background == null ? options.Background : ParseColor(element.Background),
+            Zoom = element.Zoom ?? options.Zoom
+        };
     }
 
     private static string Required(string? value, string name)
@@ -91,11 +158,15 @@ internal static class UiDocumentLoader<TModel> where TModel : class
 
         return style with
         {
-            Height = element.Height ?? (element.Type == "text" ? element.Rect![3] : style.Height),
+            Height = element.Height ?? (element.Type == "text" ? element.Rect![3].Value : style.Height),
             Font = element.Font == null ? style.Font : ParseEnum<TextDrawFont>(element.Font),
             Alignment = element.Align == null ? alignment : ParseEnum<TextDrawAlignment>(element.Align),
             Outline = element.Outline ?? style.Outline,
-            Shadow = element.Shadow ?? style.Shadow
+            Shadow = element.Shadow ?? style.Shadow,
+            BoxColor = element.Box == null ? null : ParseColor(element.Box),
+            LetterWidth = element.LetterWidth,
+            OutlineColor = element.OutlineColor == null ? null : ParseColor(element.OutlineColor),
+            Proportional = element.Proportional
         };
     }
 

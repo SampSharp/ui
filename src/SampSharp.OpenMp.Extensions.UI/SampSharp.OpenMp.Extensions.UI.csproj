@@ -11,6 +11,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="SampSharp.OpenMp.Extensions.UI.Tests" />
+    <InternalsVisibleTo Include="SampSharp.OpenMp.Extensions.UI.Editor" />
+    <InternalsVisibleTo Include="SampSharp.OpenMp.Extensions.UI.Editor.Tests" />
   </ItemGroup>
 
 </Project>

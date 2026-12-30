@@ -1,6 +1,7 @@
 # UI editor design
 
-Status: the loader (`UiView.Parse`) and the key experiment (`/uikeys` in the test game mode) exist, the editor does not. The editor runs in game, so that what is edited is exactly what players see.
+Status: a first version exists (`/uiedit` in the test game mode); how it feels in game is not verified yet. The source generator
+does not exist.
 
 ## Parts
 

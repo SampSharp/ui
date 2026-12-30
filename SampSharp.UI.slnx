@@ -11,9 +11,11 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/SampSharp.OpenMp.Extensions.UI/SampSharp.OpenMp.Extensions.UI.csproj" />
+    <Project Path="src/SampSharp.OpenMp.Extensions.UI.Editor/SampSharp.OpenMp.Extensions.UI.Editor.csproj" />
   </Folder>
   <Folder Name="/test/">
     <Project Path="test/SampSharp.OpenMp.Extensions.UI.Tests/SampSharp.OpenMp.Extensions.UI.Tests.csproj" />
+    <Project Path="test/SampSharp.OpenMp.Extensions.UI.Editor.Tests/SampSharp.OpenMp.Extensions.UI.Editor.Tests.csproj" />
     <Project Path="test/TestMode.UI/TestMode.UI.csproj" />
   </Folder>
 </Solution>
