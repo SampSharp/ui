@@ -91,15 +91,25 @@ internal sealed partial class EditorSession
             ("Edit", ShowProperties),
             ("Add", ShowAdd),
             ("Delete", ShowDelete),
+            ("Undo", Undo),
+            ("Redo", Redo),
             ("Save", RequestSave),
             ("Close", RequestClose)
         ];
 
         for (var i = 0; i < buttons.Length; i++)
         {
-            var rect = new UiRect(84 + i * 59.5f, top + 3, 55, 13);
+            var rect = new UiRect(84 + i * 47.5f, top + 3, 44, 13);
+            var available = buttons[i].Caption switch
+            {
+                "Undo" => _document.CanUndo,
+                "Redo" => _document.CanRedo,
+                _ => true
+            };
+
             items.Add((UiPrimitive.Rectangle(rect, new Color(60, 60, 90), true, selectable: true), buttons[i].Click));
-            items.Add((UiPrimitive.Label(rect with { Y = rect.Y + 2 }, buttons[i].Caption, _buttonStyle, Color.White, true), null));
+            items.Add((UiPrimitive.Label(rect with { Y = rect.Y + 2 }, buttons[i].Caption, _buttonStyle, available ? Color.White : Color.Gray,
+                true), null));
         }
 
         var status = Element == null
@@ -113,6 +123,18 @@ internal sealed partial class EditorSession
         items.Add((UiPrimitive.Label(new UiRect(84, top + 20, 472, 8), _document.IsModified ? status + " (unsaved)" : status, _statusStyle,
             Color.White, true), null));
         items.Add((UiPrimitive.Label(new UiRect(84, top + 31, 472, 8), help, _statusStyle, Color.White, true), null));
+    }
+
+    private void Undo()
+    {
+        _document.Undo();
+        Select(_selected);
+    }
+
+    private void Redo()
+    {
+        _document.Redo();
+        Select(_selected);
     }
 
     private UiRect RectOf(UiDocumentElement element)

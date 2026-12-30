@@ -21,7 +21,7 @@ internal sealed partial class EditorSession
     private const int MaxTextDraws = 256;
 
     // The outline and the toolbar.
-    private const int ChromeTextDraws = 23;
+    private const int ChromeTextDraws = 27;
     private const float ScreenWidth = 640;
     private const float ScreenHeight = 448;
 
@@ -123,6 +123,7 @@ internal sealed partial class EditorSession
 
         if (x == 0 && y == 0)
         {
+            _document.EndGroup();
             _nextStep = null;
             return;
         }
@@ -131,6 +132,11 @@ internal sealed partial class EditorSession
         if (now < _nextStep)
         {
             return;
+        }
+
+        if (_nextStep == null)
+        {
+            _document.BeginGroup();
         }
 
         _nextStep = now + (_nextStep == null ? _repeatDelay : _repeatInterval);
@@ -160,6 +166,7 @@ internal sealed partial class EditorSession
 
     private void EnterCursor()
     {
+        _document.EndGroup();
         Mode = EditorMode.Cursor;
         Render();
         _player.ToggleControllable(true);

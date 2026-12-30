@@ -171,6 +171,39 @@ public sealed class EditorSessionTests : IDisposable
     }
 
     [Fact]
+    public void Undo_and_redo_should_step_through_the_changes_of_the_session()
+    {
+        Open();
+        ClickButton("Delete");
+        _dialogs.Respond(new MessageDialogResponse(DialogResponse.LeftButton));
+
+        ClickButton("Undo");
+        Save();
+        File.ReadAllText(_path).ShouldContain("panel");
+
+        ClickButton("Redo");
+        Save();
+        File.ReadAllText(_path).ShouldNotContain("panel");
+    }
+
+    [Fact]
+    public void Undo_should_revert_a_held_movement_key_at_once()
+    {
+        Open();
+        Session.CancelSelection();
+        _upDown = 128;
+
+        Session.Tick();
+        _time.Now += TimeSpan.FromMilliseconds(400);
+        Session.Tick();
+        Save();
+        ClickButton("Undo");
+        Save();
+
+        File.ReadAllText(_path).ShouldContain("[100,100,50,50]");
+    }
+
+    [Fact]
     public void Close_should_ask_before_discarding_changes()
     {
         Open();

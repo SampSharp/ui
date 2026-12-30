@@ -20,6 +20,14 @@ internal sealed class EditorDocument
     private readonly Func<UiDocument, UiPrimitive[]> _render;
     private UiDocument _document;
 
+    // The history of this session. A group of changes, such as a held movement key, is undone at once.
+    private readonly Stack<UiDocument> _undo = new();
+    private readonly Stack<UiDocument> _redo = new();
+    private UiDocument _saved;
+    private bool _grouping;
+    private bool _grouped;
+    private bool _previewing;
+
     // The value of a number for the sample model.
     private readonly Func<UiNumber, float> _resolve;
 
@@ -27,6 +35,7 @@ internal sealed class EditorDocument
     {
         _resolve = resolve;
         _document = document;
+        _saved = document;
         _render = render;
         const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly;
         var properties = model.GetProperties(flags);
@@ -57,7 +66,11 @@ internal sealed class EditorDocument
 
     public UiPrimitive[] Preview { get; private set; }
 
-    public bool IsModified { get; private set; }
+    public bool IsModified => !ReferenceEquals(_document, _saved);
+
+    public bool CanUndo => _undo.Count > 0;
+
+    public bool CanRedo => _redo.Count > 0;
 
     public static EditorDocument Load<TModel>(string? json, TModel sample) where TModel : class
     {
@@ -94,12 +107,68 @@ internal sealed class EditorDocument
     // Applies a change to a copy, which replaces the document only if it is valid.
     public void Change(Action<UiDocument> change)
     {
-        var copy = UiDocument.Parse(ToJson());
+        var before = ToJson();
+        var copy = UiDocument.Parse(before);
         change(copy);
 
-        Preview = _render(copy);
+        var preview = _render(copy);
+        var previous = _document;
         _document = copy;
-        IsModified = true;
+
+        if (ToJson() == before)
+        {
+            _document = previous;
+            return;
+        }
+
+        Preview = preview;
+
+        if (_previewing)
+        {
+            return;
+        }
+
+        if (!_grouping || !_grouped)
+        {
+            _undo.Push(previous);
+        }
+
+        _grouped = _grouping;
+        _redo.Clear();
+    }
+
+    public void BeginGroup()
+    {
+        _grouping = true;
+        _grouped = false;
+    }
+
+    public void EndGroup()
+    {
+        _grouping = false;
+        _grouped = false;
+    }
+
+    public void Undo()
+    {
+        Restore(_undo, _redo);
+    }
+
+    public void Redo()
+    {
+        Restore(_redo, _undo);
+    }
+
+    private void Restore(Stack<UiDocument> from, Stack<UiDocument> to)
+    {
+        EndGroup();
+
+        if (from.TryPop(out var document))
+        {
+            to.Push(_document);
+            _document = document;
+            Preview = _render(document);
+        }
     }
 
     public void SetProperty(int index, string name, string value)
@@ -151,16 +220,22 @@ internal sealed class EditorDocument
     // The preview as it would be with a changed property, without changing the document.
     public UiPrimitive[] PreviewWith(int index, params (string Name, string Value)[] changes)
     {
-        var (document, preview, modified) = (_document, Preview, IsModified);
+        var (document, preview) = (_document, Preview);
+        _previewing = true;
 
-        foreach (var (name, value) in changes)
+        try
         {
-            SetProperty(index, name, value);
-        }
+            foreach (var (name, value) in changes)
+            {
+                SetProperty(index, name, value);
+            }
 
-        var result = Preview;
-        (_document, Preview, IsModified) = (document, preview, modified);
-        return result;
+            return Preview;
+        }
+        finally
+        {
+            (_document, Preview, _previewing) = (document, preview, false);
+        }
     }
 
     public static IReadOnlyList<(string Name, string? Value)> Properties(UiDocumentElement element)
@@ -222,7 +297,7 @@ internal sealed class EditorDocument
 
     public void MarkSaved()
     {
-        IsModified = false;
+        _saved = _document;
     }
 
     private static string? Join(float[]? values)
