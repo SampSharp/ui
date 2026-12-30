@@ -1,0 +1,77 @@
+using System.Collections.Concurrent;
+
+namespace SampSharp.Entities.SAMP.UI;
+
+internal sealed class UiService(IUiSurface surface) : IUiService
+{
+    private readonly List<UiInstance> _instances = [];
+    private readonly Dictionary<EntityId, UiInstance> _elements = [];
+    private readonly ConcurrentQueue<UiInstance> _dirty = new();
+
+    public UiInstance<TModel> Show<TModel>(Player player, UiView<TModel> view, TModel model) where TModel : class
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(model);
+
+        var instance = new UiInstance<TModel>(surface, player, view, model)
+        {
+            Invalidated = _dirty.Enqueue,
+            Closed = Remove
+        };
+
+        _instances.Add(instance);
+
+        foreach (var element in instance.Elements)
+        {
+            _elements[element] = instance;
+        }
+
+        try
+        {
+            instance.Open();
+        }
+        catch
+        {
+            instance.Close();
+            throw;
+        }
+
+        return instance;
+    }
+
+    public void Flush()
+    {
+        // Instances which are changed while flushing are handled on the next tick.
+        for (var count = _dirty.Count; count > 0 && _dirty.TryDequeue(out var instance); count--)
+        {
+            instance.Flush();
+        }
+    }
+
+    public void Click(EntityId element)
+    {
+        if (_elements.TryGetValue(element, out var instance))
+        {
+            instance.Click(element);
+        }
+    }
+
+    public void CloseAll(Player player)
+    {
+        foreach (var instance in _instances.Where(x => x.Player == player).ToArray())
+        {
+            instance.Close();
+        }
+    }
+
+    private void Remove(UiInstance instance)
+    {
+        _instances.Remove(instance);
+
+        foreach (var element in instance.Elements)
+        {
+            _elements.Remove(element);
+        }
+    }
+}

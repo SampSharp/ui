@@ -1,0 +1,12 @@
+{
+  // The same HUD as in TestUiSystem, but loaded from a file.
+  "model": "TestMode.UI.HudModel",
+  "elements": [
+    { "type": "panel", "rect": [495, 110, 120, 70], "color": "#000000A0" },
+    { "type": "text", "rect": [500, 114, 110, 10], "text": "{Time}" },
+    { "type": "text", "rect": [500, 128, 110, 10], "text": "Health: {Health:0}" },
+    { "type": "progressBar", "rect": [500, 142, 110, 8], "value": "{Health}", "max": 100, "fill": "#FF0000", "background": "#3C0000" },
+    { "type": "button", "rect": [500, 156, 52, 18], "caption": "Heal", "click": "Heal", "background": "#006E00" },
+    { "type": "button", "rect": [558, 156, 52, 18], "caption": "Close", "click": "Close", "background": "#6E0000" }
+  ]
+}

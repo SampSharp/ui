@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Data bound user interfaces built from player text draws, for SampSharp game modes.</Description>
+    <RootNamespace>SampSharp.Entities.SAMP.UI</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SampSharp.OpenMp.Entities" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SampSharp.OpenMp.Extensions.UI.Tests" />
+  </ItemGroup>
+
+</Project>

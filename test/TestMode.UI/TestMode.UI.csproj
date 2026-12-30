@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SampSharp.Sdk" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/SampSharp.OpenMp.Extensions.UI/SampSharp.OpenMp.Extensions.UI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="hud.ui.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitignore" />
+    <File Path="AGENTS.md" />
+    <File Path="CHANGELOG.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="LICENSE" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/SampSharp.OpenMp.Extensions.UI/SampSharp.OpenMp.Extensions.UI.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/SampSharp.OpenMp.Extensions.UI.Tests/SampSharp.OpenMp.Extensions.UI.Tests.csproj" />
+    <Project Path="test/TestMode.UI/TestMode.UI.csproj" />
+  </Folder>
+</Solution>
