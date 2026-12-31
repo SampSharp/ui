@@ -52,7 +52,7 @@ public sealed partial class UiModelTests
     }
 
     [Fact]
-    public void Update_should_show_a_component_of_a_player_until_it_is_destroyed()
+    public void Update_should_show_an_added_component_until_it_is_destroyed()
     {
         var store = new Mock<IUiViewStore>();
         store.Setup(x => x.GetNames()).Returns(["bar"]);
@@ -60,21 +60,17 @@ public sealed partial class UiModelTests
             $$"""{ "model": "{{typeof(Bar).FullName}}", "elements": [ { "type": "text", "rect": [0, 0, 10, 10], "text": "{Health}" } ] }""");
 
         var component = new Bar();
-        var entities = new Mock<IEntityManager>();
-        entities.Setup(x => x.GetComponents<Bar>()).Returns([component]);
-        entities.Setup(x => x.GetComponent<Player>(It.IsAny<EntityId>())).Returns(_player);
-
         var library = new UiViewLibrary([store.Object]);
         var models = new UiModels(new EmptyServices(), [new UiModelAssembly(typeof(Bar).Assembly)]);
-        var views = new UiComponentViews(new UiService(_surface, library), library, models, entities.Object);
+        var views = new UiComponentViews(new UiService(_surface, library), library, models);
 
+        views.Add(component, _player);
+        _surface.Handles.ShouldBeEmpty();
         views.Update();
         views.Update();
         _surface.Handles.ShouldHaveSingleItem().Destroyed.ShouldBeFalse();
 
-        component.Alive = false;
-        entities.Setup(x => x.GetComponents<Bar>()).Returns([]);
-        views.Update();
+        views.Remove(component);
 
         _surface.Handles.ShouldHaveSingleItem().Destroyed.ShouldBeTrue();
     }
@@ -91,10 +87,6 @@ public sealed partial class UiModelTests
     public sealed partial class Bar : Component
     {
         private string _name = "a";
-
-        public bool Alive { get; set; } = true;
-
-        public override bool IsComponentAlive => Alive;
 
         public partial int Health { get; set; }
 
