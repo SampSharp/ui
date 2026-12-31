@@ -5,8 +5,12 @@ namespace SampSharp.Entities.SAMP.UI.Editor;
 // The elements which are being edited: those of the view, or those of a component which it contains.
 internal sealed class EditorScope
 {
-    private EditorScope(Type model, object sample, string? component, UiRect cell, Func<UiNumber, float> resolve)
+    private readonly UiPlaceholders? _placeholders;
+
+    private EditorScope(Type model, object sample, string? component, UiRect cell, Func<UiNumber, float> resolve,
+        UiPlaceholders? placeholders)
     {
+        _placeholders = placeholders;
         Model = model;
         Sample = sample;
         Component = component;
@@ -16,7 +20,7 @@ internal sealed class EditorScope
         const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly;
         var properties = model.GetProperties(flags);
         Bindings = $"Properties: {string.Join(" ", properties.Select(x => $"{{{x.Name}}}"))}";
-        ClickMethods = FindClickMethods(model);
+        ClickMethods = [.. properties.Where(x => IsClick(model, x.PropertyType)).Select(x => x.Name)];
         VisibleBindings = [.. properties.Where(x => x.PropertyType == typeof(bool)).Select(x => $"{{{x.Name}}}")];
 
         var numeric = properties.FirstOrDefault(x => x.PropertyType == typeof(float) || x.PropertyType == typeof(int));
@@ -53,9 +57,9 @@ internal sealed class EditorScope
 
     public IReadOnlyList<string> VisibleBindings { get; }
 
-    public static EditorScope Root<TModel>(TModel sample) where TModel : class
+    public static EditorScope Root<TModel>(TModel sample, UiPlaceholders? placeholders = null) where TModel : class
     {
-        return Create(sample, null, default);
+        return Create(sample, null, default, placeholders);
     }
 
     // The scope of the component of an "include" or "repeat" element of this scope.
@@ -68,7 +72,7 @@ internal sealed class EditorScope
         {
             var property = Model.GetProperty(name, BindingFlags.Public | BindingFlags.Instance)!;
             type = property.PropertyType;
-            sample = property.GetValue(Sample);
+            sample = _placeholders == null ? property.GetValue(Sample) : UiPlaceholders.Read(property, Sample);
         }
 
         if (element.Type == "repeat")
@@ -77,6 +81,8 @@ internal sealed class EditorScope
             sample = (sample as System.Collections.IEnumerable)?.Cast<object>().FirstOrDefault();
         }
 
+        sample ??= _placeholders?.Create(type);
+
         if (sample == null)
         {
             throw new UiDocumentException("The sample model has nothing to show in this component.");
@@ -84,27 +90,19 @@ internal sealed class EditorScope
 
         var method = typeof(EditorScope).GetMethod(nameof(Create), BindingFlags.NonPublic | BindingFlags.Static)!.MakeGenericMethod(type);
 
-        return (EditorScope)method.Invoke(null, BindingFlags.DoNotWrapExceptions, null, [sample, element.Component, cell], null)!;
+        return (EditorScope)method.Invoke(null, BindingFlags.DoNotWrapExceptions, null, [sample, element.Component, cell, _placeholders], null)!;
     }
 
-    private static EditorScope Create<TModel>(TModel sample, string? component, UiRect cell) where TModel : class
+    private static EditorScope Create<TModel>(TModel sample, string? component, UiRect cell, UiPlaceholders? placeholders)
+        where TModel : class
     {
-        return new EditorScope(typeof(TModel), sample, component, cell, x => UiDocumentLoader<TModel>.Coordinate(x)(sample));
+        return new EditorScope(typeof(TModel), sample, component, cell,
+            x => UiDocumentLoader<TModel>.Coordinate(x, placeholders)(sample), placeholders);
     }
 
-    // The same methods as the document loader accepts.
-    private static List<string> FindClickMethods(Type model)
+    // The same types as the document loader accepts.
+    private static bool IsClick(Type model, Type property)
     {
-        var instance = typeof(UiInstance<>).MakeGenericType(model);
-
-        return model.GetMethods(BindingFlags.Public | BindingFlags.Instance)
-            .GroupBy(x => x.Name)
-            .Where(x => x.Count() == 1)
-            .Select(x => x.Single())
-            .Where(x => !x.IsSpecialName && x.GetBaseDefinition().DeclaringType != typeof(object))
-            .Where(x => x.GetParameters() is var parameters && parameters.Length <= 1 &&
-                        parameters.All(p => p.ParameterType == typeof(Player) || p.ParameterType.IsAssignableFrom(instance)))
-            .Select(x => x.Name)
-            .ToList();
+        return (bool)typeof(UiBindings<>).MakeGenericType(model).GetMethod(nameof(UiBindings<object>.IsClick))!.Invoke(null, [property])!;
     }
 }

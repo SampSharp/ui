@@ -356,18 +356,63 @@ public sealed class EditorSessionTests : IDisposable
         document.Elements[0].Parameters!["accent"].ShouldBe("#E53935");
     }
 
-    [Fact]
-    public void Open_should_be_able_to_edit_the_color_picker_of_the_editor()
+    [Theory]
+    [InlineData("colorpicker", "Recently used")]
+    [InlineData("assetpicker", "Search")]
+    [InlineData("rotator", "Rotation and zoom")]
+    [InlineData("mover", "Position")]
+    [InlineData("toolbar", "Delete")]
+    public void Open_should_be_able_to_edit_the_view_files_of_the_editor(string view, string text)
     {
-        using var stream = typeof(EditorDocument).Assembly.GetManifestResourceStream("colorpicker.ui.json")!;
+        using var stream = typeof(EditorDocument).Assembly.GetManifestResourceStream($"{view}.ui.json")!;
         File.WriteAllText(_path, new StreamReader(stream).ReadToEnd());
-        var swatch = new SwatchModel(Color.White, true, () => { });
-        var button = ButtonModel.Panel(default, "Confirm", () => { });
 
-        _service.Open(_player.Object, _path, new ColorPickerModel("title", Color.White, true, [swatch], [swatch], [button]));
+        TestMode.UI.EditorSamples.Open(_service, _player.Object, _path, view);
 
-        _surface.Handles.Any(x => !x.Destroyed && x.Applied[^1].Text == "Recently used").ShouldBeTrue();
-        _surface.Handles.Any(x => !x.Destroyed && x.Applied[^1].Text == "Confirm").ShouldBeTrue();
+        _surface.Handles.Any(x => !x.Destroyed && x.Applied[^1].Visible && x.Applied[^1].Text == text).ShouldBeTrue();
+    }
+
+    // Saving rewrites the file, so it must stay loadable.
+    [Theory]
+    [InlineData("colorpicker")]
+    [InlineData("assetpicker")]
+    [InlineData("rotator")]
+    [InlineData("mover")]
+    [InlineData("toolbar")]
+    public void Save_should_keep_the_view_files_of_the_editor(string view)
+    {
+        using var stream = typeof(EditorDocument).Assembly.GetManifestResourceStream($"{view}.ui.json")!;
+        var json = new StreamReader(stream).ReadToEnd();
+        File.WriteAllText(_path, json);
+        TestMode.UI.EditorSamples.Open(_service, _player.Object, _path, view);
+
+        Save();
+
+        File.ReadAllText(_path).ReplaceLineEndings().ShouldBe(json.ReplaceLineEndings());
+    }
+
+    [Fact]
+    public void Add_should_remove_the_unused_components()
+    {
+        File.WriteAllText(_path, """
+            {
+              "elements": [ { "type": "include", "rect": [0, 0, 10, 10], "component": "outer" } ],
+              "components": {
+                "outer": { "elements": [ { "type": "include", "rect": [0, 0, 10, 10], "component": "inner" } ] },
+                "inner": { "elements": [] },
+                "left": { "elements": [] }
+              }
+            }
+            """);
+        Open();
+
+        ClickButton("Add");
+        // Six types and three components.
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 9, null));
+        _dialogs.Respond(new MessageDialogResponse(DialogResponse.LeftButton));
+        Save();
+
+        UiDocument.Parse(File.ReadAllText(_path)).Components!.Keys.ShouldBe(["outer", "inner"]);
     }
 
     [Fact]
@@ -646,7 +691,8 @@ public sealed class EditorSessionTests : IDisposable
     private void ClickButton(string caption)
     {
         var alive = _surface.Handles.Where(x => !x.Destroyed).ToList();
-        var index = alive.FindIndex(x => x.Applied[^1].Text == caption);
+        // The buttons of the preview cannot be clicked, so they are not meant.
+        var index = alive.FindIndex(1, x => x.Applied[^1].Text == caption && alive[alive.IndexOf(x) - 1].Applied[^1].Selectable);
 
         Session.Click(alive[index - 1].Id);
     }
@@ -657,13 +703,9 @@ public sealed class EditorSessionTests : IDisposable
 
         public IReadOnlyList<Model> Items => [this];
 
-        public void Go()
-        {
-        }
+        public Action Go => () => { };
 
-        public void Stop(Player player)
-        {
-        }
+        public Action<Player> Stop => _ => { };
     }
 
     private sealed class FakeTime : TimeProvider
@@ -673,59 +715,6 @@ public sealed class EditorSessionTests : IDisposable
         public override DateTimeOffset GetUtcNow()
         {
             return Now;
-        }
-    }
-
-    private sealed class FakeDialogs : IDialogService
-    {
-        private Action<object>? _respond;
-
-        public void Show<TResponse>(Player player, IDialog<TResponse> dialog, Action<TResponse> responseHandler) where TResponse : struct
-        {
-            _respond = x => responseHandler((TResponse)x);
-        }
-
-        public Task<TResponse> ShowAsync<TResponse>(Player player, IDialog<TResponse> dialog) where TResponse : struct
-        {
-            throw new NotSupportedException();
-        }
-
-        public void Respond(object response)
-        {
-            var respond = _respond.ShouldNotBeNull();
-            _respond = null;
-            respond(response);
-        }
-    }
-
-    private sealed class FakeSurface : IUiSurface
-    {
-        public List<FakeHandle> Handles { get; } = [];
-
-        public IReadOnlyList<IUiHandle> Create(Player player, int count)
-        {
-            var created = Enumerable.Range(0, count).Select(_ => new FakeHandle()).ToList();
-            Handles.AddRange(created);
-            return created;
-        }
-    }
-
-    private sealed class FakeHandle : IUiHandle
-    {
-        public EntityId Id { get; } = EntityId.NewEntityId();
-
-        public List<UiPrimitive> Applied { get; } = [];
-
-        public bool Destroyed { get; private set; }
-
-        public void Apply(in UiPrimitive state, UiPrimitive? previous)
-        {
-            Applied.Add(state);
-        }
-
-        public void Destroy()
-        {
-            Destroyed = true;
         }
     }
 }

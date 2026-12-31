@@ -43,23 +43,19 @@ internal sealed partial class EditorSession
 
     private ToolbarModel Toolbar(UiRect selected)
     {
-        // The upper row works on the elements, the lower one on the file.
-        ButtonModel[] buttons =
-        [
-            .. ToolbarRow(3,
+        ButtonModel[] elements = Buttons(
                 ("Prev", () => Select(_selected - 1)),
                 ("Next", () => Select(_selected + 1)),
                 ("Edit", ShowProperties),
                 ("Adjust", EnterMover),
                 ("Add", ShowAdd),
                 ("Copy", Duplicate),
-                ("Delete", ShowDelete)),
-            .. ToolbarRow(19,
+                ("Delete", ShowDelete));
+        ButtonModel[] file = Buttons(
                 ("Undo", _document.CanUndo ? Undo : null),
                 ("Redo", _document.CanRedo ? Redo : null),
                 ("Save", RequestSave),
-                _document.Scope.Component == null ? ("Close", RequestClose) : ("Back", LeaveComponent))
-        ];
+                _document.Scope.Component == null ? ("Close", RequestClose) : ("Back", LeaveComponent));
 
         var status = Element == null
             ? "No elements, use Add"
@@ -74,16 +70,12 @@ internal sealed partial class EditorSession
             status = $"{component}: {status}";
         }
 
-        return new ToolbarModel(buttons, _document.IsModified ? status + " (unsaved)" : status, help);
+        return new ToolbarModel(elements, file, _document.IsModified ? status + " (unsaved)" : status, help);
     }
 
-    // Buttons in the middle of the toolbar.
-    private static IEnumerable<ButtonModel> ToolbarRow(float y, params (string Caption, Action? Click)[] buttons)
+    private static ButtonModel[] Buttons(params (string Caption, Action? Click)[] buttons)
     {
-        const float spacing = 67;
-        var left = 240 - buttons.Length * spacing / 2 + 1.5f;
-
-        return buttons.Select((x, i) => ButtonModel.Toolbar(new UiRect(left + i * spacing, y, 64, 13), x.Caption, x.Click));
+        return [.. buttons.Select(x => ButtonModel.Toolbar(x.Caption, x.Click))];
     }
 
     // The client shows the key which the player has bound for each ~k~ name.

@@ -63,14 +63,19 @@ public class UiDemoSystem : ISystem
         }
     }
 
-    // The color picker of the editor is itself a view file, so it can be edited.
-    [PlayerCommand("uieditpicker")]
-    public void EditPicker(Player player, IUiEditorService editor)
+    // The panels of the editor are view files, so they can be edited. Without a name the color picker opens.
+    [PlayerCommand("uieditview")]
+    public void EditView(Player player, IUiEditorService editor, string view = "colorpicker")
     {
+        if (!EditorSamples.Views.Contains(view))
+        {
+            player.SendClientMessage(Color.Red, $"Use one of: {string.Join(", ", EditorSamples.Views)}");
+            return;
+        }
+
         try
         {
-            editor.Open(player, SourcePath("../../src/SampSharp.OpenMp.Extensions.UI.Editor/Views/colorpicker.ui.json"),
-                EditorSamples.ColorPicker());
+            EditorSamples.Open(editor, player, SourcePath($"../../src/SampSharp.OpenMp.Extensions.UI.Editor/Views/{view}.ui.json"), view);
         }
         catch (Exception e) when (e is UiDocumentException or IOException)
         {
@@ -98,13 +103,58 @@ public class UiDemoSystem : ISystem
         }
     }
 
-    // A view with a list of components.
+    // Adding the component shows its view, destroying it closes the view.
+    [PlayerCommand("uistatus")]
+    public void Status(Player player)
+    {
+        if (player.GetComponent<PlayerStatus>() is { } status)
+        {
+            status.Destroy();
+        }
+        else
+        {
+            player.AddComponent<PlayerStatus>().Health = player.Health;
+        }
+    }
+
+    [Timer(500)]
+    public void UpdateStatus(IEntityManager entities)
+    {
+        foreach (var status in entities.GetComponents<PlayerStatus>())
+        {
+            if (status.GetComponent<Player>() is { } player)
+            {
+                status.Health = player.Health;
+            }
+        }
+    }
+
+    // The folders and views of this game mode. Every player of this test game mode may edit them.
+    [PlayerCommand("uiviews")]
+    public void Views(Player player, IUiEditorService editor)
+    {
+        editor.Browse(player);
+    }
+
+    // The only view of the model, so it needs no name.
     [PlayerCommand("uishop")]
     public void Shop(Player player, IUiService uiService)
     {
+        Show(player, () => uiService.Show(player, new ShopModel()));
+    }
+
+    // A view by its name.
+    [PlayerCommand("uiwelcome")]
+    public void Welcome(Player player, IUiService uiService)
+    {
+        Show(player, () => uiService.Show(player, "menus/welcome", new WelcomeModel(player.Name)));
+    }
+
+    private static void Show(Player player, Action show)
+    {
         try
         {
-            uiService.Show(player, UiView.Parse<ShopModel>(File.ReadAllText(SourcePath("shop.ui.json"))), new ShopModel());
+            show();
             player.SelectTextDraw(Color.Yellow);
         }
         catch (Exception e) when (e is UiDocumentException or IOException)
@@ -118,7 +168,7 @@ public class UiDemoSystem : ISystem
     {
         try
         {
-            editor.Open(player, SourcePath("shop.ui.json"), new ShopModel { Bought = 2 });
+            editor.Open(player, SourcePath("views/shop.ui.json"), new ShopModel { Bought = 2 });
         }
         catch (Exception e) when (e is UiDocumentException or IOException)
         {
@@ -129,7 +179,7 @@ public class UiDemoSystem : ISystem
     // The source files, so saved changes end up in the project.
     private static string HudPath()
     {
-        return SourcePath("hud.ui.json");
+        return SourcePath("views/hud.ui.json");
     }
 
     private static string SourcePath(string file, [CallerFilePath] string source = "")
@@ -173,36 +223,30 @@ public class UiDemoSystem : ISystem
     }
 }
 
-public sealed class HudModel : UiViewModel
+[UiModel]
+public sealed partial class HudModel
 {
-    public bool LowHealth => Health < 30;
-
-    public bool ShowWarning
+    // The preview shows elements which are bound to the booleans.
+    [UiSample]
+    public static HudModel Sample()
     {
-        get;
-        set => SetProperty(ref field, value);
+        return new HudModel { Time = "12:34:56", Health = 25, ShowWarning = true };
     }
 
-    public string Time
-    {
-        get;
-        set => SetProperty(ref field, value);
-    } = string.Empty;
+    // What the buttons of the view files do.
+    public Action<Player> Heal { get; } = player => player.Health = 100;
 
-    public float Health
-    {
-        get;
-        set => SetProperty(ref field, value);
-    }
-
-    public void Heal(Player player)
-    {
-        player.Health = 100;
-    }
-
-    public void Close(UiInstance instance)
+    public Action<UiInstance> Close { get; } = instance =>
     {
         instance.Player.CancelSelectTextDraw();
         instance.Close();
-    }
+    };
+
+    public bool LowHealth => Health < 30;
+
+    public partial bool ShowWarning { get; set; }
+
+    public partial string Time { get; set; } = string.Empty;
+
+    public partial float Health { get; set; }
 }

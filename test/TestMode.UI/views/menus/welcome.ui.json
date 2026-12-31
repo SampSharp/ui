@@ -1,0 +1,8 @@
+{
+  "model": "TestMode.UI.WelcomeModel",
+  "elements": [
+    {"type":"panel","rect":[220,150,200,80],"color":"#000000C0"},
+    {"type":"text","rect":[230,160,180,11],"text":"Welcome, {Name}","align":"Center"},
+    {"type":"button","rect":[290,200,60,16],"caption":"Close","click":"Close","background":"#6E0000"}
+  ]
+}

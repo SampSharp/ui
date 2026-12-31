@@ -91,9 +91,6 @@ public class UiDocumentComponentTests
 
         public int Picked { get; private set; }
 
-        public void Pick()
-        {
-            Picked++;
-        }
+        public Action Pick => () => Picked++;
     }
 }

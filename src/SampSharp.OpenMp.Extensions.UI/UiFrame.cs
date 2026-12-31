@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Numerics;
 
 namespace SampSharp.Entities.SAMP.UI;
@@ -8,10 +7,10 @@ internal delegate void UiRender(UiFrame frame);
 // Where an element renders to: its primitives, what clicking each of them does and where the origin of its view is.
 internal readonly ref struct UiFrame
 {
-    private readonly ICollection<INotifyPropertyChanged>? _models;
+    private readonly ICollection<object>? _models;
 
     public UiFrame(Span<UiPrimitive> primitives, Span<Action<UiInstance>?> clicks, Vector2 origin,
-        ICollection<INotifyPropertyChanged>? models)
+        ICollection<object>? models)
     {
         Primitives = primitives;
         Clicks = clicks;
@@ -38,9 +37,6 @@ internal readonly ref struct UiFrame
     // Models of which changes must be shown.
     public void Observe(object model)
     {
-        if (model is INotifyPropertyChanged notifier)
-        {
-            _models?.Add(notifier);
-        }
+        _models?.Add(model);
     }
 }

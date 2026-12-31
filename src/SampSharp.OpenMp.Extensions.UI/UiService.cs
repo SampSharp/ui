@@ -2,8 +2,9 @@ using System.Collections.Concurrent;
 
 namespace SampSharp.Entities.SAMP.UI;
 
-internal sealed class UiService(IUiSurface surface) : IUiService
+internal sealed class UiService(IUiSurface surface, UiViewLibrary? views = null) : IUiService
 {
+    private readonly UiViewLibrary _views = views ?? new UiViewLibrary();
     private readonly List<UiInstance> _instances = [];
     private readonly Dictionary<EntityId, UiInstance> _elements = [];
     private readonly ConcurrentQueue<UiInstance> _dirty = new();
@@ -38,6 +39,17 @@ internal sealed class UiService(IUiSurface surface) : IUiService
         }
 
         return instance;
+    }
+
+    public UiInstance<TModel> Show<TModel>(Player player, TModel model) where TModel : class
+    {
+        return Show(player, _views.Get<TModel>(null), model);
+    }
+
+    public UiInstance<TModel> Show<TModel>(Player player, string view, TModel model) where TModel : class
+    {
+        ArgumentException.ThrowIfNullOrEmpty(view);
+        return Show(player, _views.Get<TModel>(view), model);
     }
 
     public void Flush()

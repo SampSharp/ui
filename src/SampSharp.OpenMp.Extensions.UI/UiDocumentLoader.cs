@@ -12,13 +12,14 @@ internal static class UiDocumentLoader<TModel> where TModel : class
     private static readonly Type[] _numbers =
         [typeof(float), typeof(double), typeof(int), typeof(long), typeof(short), typeof(byte), typeof(uint), typeof(decimal)];
 
-    public static UiView<TModel> Load(UiDocument document)
+    public static UiView<TModel> Load(UiDocument document, UiPlaceholders? placeholders = null)
     {
-        return Load(document, document.Elements, []);
+        return Load(document, document.Elements, [], placeholders);
     }
 
     // The components which contain these elements, to refuse one which contains itself.
-    private static UiView<TModel> Load(UiDocument document, List<UiDocumentElement> elements, IReadOnlyList<string> containers)
+    private static UiView<TModel> Load(UiDocument document, List<UiDocumentElement> elements, IReadOnlyList<string> containers,
+        UiPlaceholders? placeholders)
     {
         return UiView.Create<TModel>(ui =>
         {
@@ -26,7 +27,7 @@ internal static class UiDocumentLoader<TModel> where TModel : class
             {
                 try
                 {
-                    Add(ui, document, elements[i], containers);
+                    Add(ui, document, elements[i], containers, placeholders);
                 }
                 catch (UiDocumentException e)
                 {
@@ -36,17 +37,18 @@ internal static class UiDocumentLoader<TModel> where TModel : class
         });
     }
 
-    public static Func<TModel, float> Coordinate(UiNumber number)
+    public static Func<TModel, float> Coordinate(UiNumber number, UiPlaceholders? placeholders = null)
     {
         if (number.Binding == null)
         {
             return _ => number.Value;
         }
 
-        return UiBindings<TModel>.Value(number.Binding, Convert.ToSingle, _numbers);
+        return UiBindings<TModel>.Value(number.Binding, Convert.ToSingle, placeholders, _numbers);
     }
 
-    private static void Add(UiViewBuilder<TModel> ui, UiDocument document, UiDocumentElement element, IReadOnlyList<string> containers)
+    private static void Add(UiViewBuilder<TModel> ui, UiDocument document, UiDocumentElement element, IReadOnlyList<string> containers,
+        UiPlaceholders? placeholders)
     {
         if (element.Rect is not [var x, var y, var width, var height])
         {
@@ -57,51 +59,66 @@ internal static class UiDocumentLoader<TModel> where TModel : class
 
         if (element.Rect.Any(n => n.Binding != null))
         {
-            var (getX, getY, getWidth, getHeight) = (Coordinate(x), Coordinate(y), Coordinate(width), Coordinate(height));
+            var (getX, getY, getWidth, getHeight) = (Coordinate(x, placeholders), Coordinate(y, placeholders), Coordinate(width, placeholders),
+                Coordinate(height, placeholders));
             rect = (Func<TModel, UiRect>)(model => new UiRect(getX(model), getY(model), getWidth(model), getHeight(model)));
         }
 
         var visible = element.Visible == null
             ? null
-            : UiBindings<TModel>.Value(element.Visible, v => (bool)v, typeof(bool));
+            : UiBindings<TModel>.Value(element.Visible, v => (bool)v, placeholders, typeof(bool));
+
+        // Everything is shown, so that it can be edited. The name has been checked above.
+        if (placeholders != null)
+        {
+            visible = null;
+        }
 
         var enabled = element.Enabled == null
             ? null
-            : UiBindings<TModel>.Value(element.Enabled, v => (bool)v, typeof(bool));
-        var click = element.Click == null ? null : UiBindings<TModel>.Click(element.Click);
+            : UiBindings<TModel>.Value(element.Enabled, v => (bool)v, placeholders, typeof(bool));
+        Action<UiInstance<TModel>>? click = null;
+
+        if (element.Click != null)
+        {
+            (click, var available) = UiBindings<TModel>.Click(element.Click);
+
+            var whileEnabled = enabled;
+            enabled = whileEnabled == null ? available : model => available(model) && whileEnabled(model);
+        }
 
         switch (element.Type)
         {
             case "panel":
-                ui.Panel(rect, ColorValue(Required(element.Color, "color")), visible, click, enabled);
+                ui.Panel(rect, ColorValue(Required(element.Color, "color"), placeholders), visible, click, enabled);
                 break;
             case "text":
-                ui.Text(rect, UiBindings<TModel>.Text(Required(element.Text, "text")), Style(element, TextDrawAlignment.Left),
-                    element.Color == null ? default(UiValue<TModel, Color>?) : ColorValue(element.Color), visible,
+                ui.Text(rect, UiBindings<TModel>.Text(Required(element.Text, "text"), placeholders), Style(element, TextDrawAlignment.Left),
+                    element.Color == null ? default(UiValue<TModel, Color>?) : ColorValue(element.Color, placeholders), visible,
                     element.Height == null);
                 break;
             case "progressBar":
                 var max = element.Max ?? 1;
-                var value = UiBindings<TModel>.Value(Required(element.Value, "value"), Convert.ToSingle, _numbers);
-                ui.ProgressBar(rect, model => value(model) / max, ColorValue(Required(element.Fill, "fill")),
+                var value = UiBindings<TModel>.Value(Required(element.Value, "value"), Convert.ToSingle, placeholders, _numbers);
+                ui.ProgressBar(rect, model => value(model) / max, ColorValue(Required(element.Fill, "fill"), placeholders),
                     ParseColor(Required(element.Background, "background")), visible);
                 break;
             case "button":
-                ui.Button(rect, UiBindings<TModel>.Text(Required(element.Caption, "caption")),
+                ui.Button(rect, UiBindings<TModel>.Text(Required(element.Caption, "caption"), placeholders),
                     click ?? throw new UiDocumentException("\"click\" is required."),
-                    ColorValue(Required(element.Background, "background")), Style(element, TextDrawAlignment.Center), visible,
-                    element.Color == null ? default(UiValue<TModel, Color>?) : ColorValue(element.Color), enabled);
+                    ColorValue(Required(element.Background, "background"), placeholders), Style(element, TextDrawAlignment.Center), visible,
+                    element.Color == null ? default(UiValue<TModel, Color>?) : ColorValue(element.Color, placeholders), enabled);
                 break;
             case "sprite":
-                ui.Sprite(rect, UiBindings<TModel>.Text(Required(element.Sprite, "sprite")),
-                    element.Color == null ? default(UiValue<TModel, Color>?) : ColorValue(element.Color), visible, click, enabled);
+                ui.Sprite(rect, SpriteValue(Required(element.Sprite, "sprite"), placeholders),
+                    element.Color == null ? default(UiValue<TModel, Color>?) : ColorValue(element.Color, placeholders), visible, click, enabled);
                 break;
             case "previewModel":
-                ui.PreviewModel(rect, ModelValue(Required(element.Model, "model")), Preview(element),
-                    element.Color == null ? default(UiValue<TModel, Color>?) : ColorValue(element.Color), visible, click, enabled);
+                ui.PreviewModel(rect, ModelValue(Required(element.Model, "model"), placeholders), Preview(element),
+                    element.Color == null ? default(UiValue<TModel, Color>?) : ColorValue(element.Color, placeholders), visible, click, enabled);
                 break;
             case "include" or "repeat":
-                AddComponent(ui, document, element, rect, visible, containers);
+                AddComponent(ui, document, element, rect, visible, containers, placeholders);
                 break;
             default:
                 throw new UiDocumentException($"Unknown type \"{element.Type}\".");
@@ -109,7 +126,8 @@ internal static class UiDocumentLoader<TModel> where TModel : class
     }
 
     private static void AddComponent(UiViewBuilder<TModel> ui, UiDocument document, UiDocumentElement element,
-        UiValue<TModel, UiRect> rect, Func<TModel, bool>? visible, IReadOnlyList<string> containers)
+        UiValue<TModel, UiRect> rect, Func<TModel, bool>? visible, IReadOnlyList<string> containers,
+        UiPlaceholders? placeholders)
     {
         var name = Required(element.Component, "component");
 
@@ -142,23 +160,24 @@ internal static class UiDocumentLoader<TModel> where TModel : class
             .MakeGenericMethod(type);
 
         method.Invoke(null, BindingFlags.DoNotWrapExceptions, null,
-            [ui, document, element, component, rect, visible, source, containers.Append(name).ToArray()], null);
+            [ui, document, element, component, rect, visible, source, containers.Append(name).ToArray(), placeholders], null);
     }
 
     private static void Include<TChild>(UiViewBuilder<TModel> ui, UiDocument document, UiDocumentElement element,
         UiDocumentComponent component, UiValue<TModel, UiRect> rect, Func<TModel, bool>? visible, PropertyInfo? source,
-        IReadOnlyList<string> containers) where TChild : class
+        IReadOnlyList<string> containers, UiPlaceholders? placeholders) where TChild : class
     {
-        var view = Component<TChild>(document, element, component, containers);
+        var view = Component<TChild>(document, element, component, containers, placeholders);
+        var placeholder = placeholders?.Create(typeof(TChild)) as TChild;
 
-        ui.Include(view, model => (TChild?)(source == null ? model : source.GetValue(model)),
+        ui.Include(view, model => (TChild?)(source == null ? model : source.GetValue(model)) ?? placeholder,
             ui.Bind(model => Origin(rect.Get(model))), visible);
     }
 
     // The rectangle is that of the first item; the others follow it in a grid.
     private static void Repeat<TChild>(UiViewBuilder<TModel> ui, UiDocument document, UiDocumentElement element,
         UiDocumentComponent component, UiValue<TModel, UiRect> rect, Func<TModel, bool>? visible, PropertyInfo source,
-        IReadOnlyList<string> containers) where TChild : class
+        IReadOnlyList<string> containers, UiPlaceholders? placeholders) where TChild : class
     {
         var count = element.Count ?? throw new UiDocumentException("\"count\" is required.");
         var columns = element.Columns ?? 1;
@@ -168,14 +187,25 @@ internal static class UiDocumentLoader<TModel> where TModel : class
             throw new UiDocumentException($"\"count\" must be 1 to {MaxCount} and \"columns\" at least 1.");
         }
 
-        var view = Component<TChild>(document, element, component, containers);
+        var view = Component<TChild>(document, element, component, containers, placeholders);
+        var placeholder = placeholders?.Create(typeof(TChild)) as TChild;
 
         for (var i = 0; i < count; i++)
         {
             var index = i;
 
             ui.Include(view,
-                model => source.GetValue(model) is IReadOnlyList<TChild> items && index < items.Count ? items[index] : null,
+                model =>
+                {
+                    var items = source.GetValue(model) as IReadOnlyList<TChild>;
+
+                    if (items is { Count: > 0 })
+                    {
+                        return index < items.Count ? items[index] : null;
+                    }
+
+                    return index < UiPlaceholders.ListItems ? placeholder : null;
+                },
                 ui.Bind(model =>
                 {
                     var cell = rect.Get(model);
@@ -185,13 +215,13 @@ internal static class UiDocumentLoader<TModel> where TModel : class
     }
 
     private static UiView<TChild> Component<TChild>(UiDocument document, UiDocumentElement element, UiDocumentComponent component,
-        IReadOnlyList<string> containers) where TChild : class
+        IReadOnlyList<string> containers, UiPlaceholders? placeholders) where TChild : class
     {
         var values = UiParameters.Values(element, component);
 
         try
         {
-            return UiDocumentLoader<TChild>.Load(document, [.. component.Elements.Select(x => UiParameters.Apply(x, values))], containers);
+            return UiDocumentLoader<TChild>.Load(document, [.. component.Elements.Select(x => UiParameters.Apply(x, values))], containers, placeholders);
         }
         catch (UiDocumentException e)
         {
@@ -213,11 +243,11 @@ internal static class UiDocumentLoader<TModel> where TModel : class
     }
 
     // A model ID such as "411", or a binding such as "{Vehicle}".
-    private static UiValue<TModel, int> ModelValue(string value)
+    private static UiValue<TModel, int> ModelValue(string value, UiPlaceholders? placeholders)
     {
         if (value.StartsWith('{'))
         {
-            return UiBindings<TModel>.Value(value, Convert.ToInt32, _numbers);
+            return UiBindings<TModel>.Value(value, Convert.ToInt32, placeholders, _numbers);
         }
 
         return int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var id)
@@ -250,15 +280,32 @@ internal static class UiDocumentLoader<TModel> where TModel : class
         };
     }
 
+    // A sprite which is not known yet is shown as a rectangle.
+    private static Func<TModel, string> SpriteValue(string value, UiPlaceholders? placeholders)
+    {
+        var text = UiBindings<TModel>.Text(value, placeholders);
+
+        if (placeholders == null)
+        {
+            return text;
+        }
+
+        return model =>
+        {
+            var sprite = text(model);
+            return sprite.Contains('{') ? "LD_SPAC:white" : sprite;
+        };
+    }
+
     private static string Required(string? value, string name)
     {
         return value ?? throw new UiDocumentException($"\"{name}\" is required.");
     }
 
-    private static UiValue<TModel, Color> ColorValue(string value)
+    private static UiValue<TModel, Color> ColorValue(string value, UiPlaceholders? placeholders)
     {
         return value.StartsWith('{')
-            ? UiBindings<TModel>.Value(value, v => (Color)v, typeof(Color))
+            ? UiBindings<TModel>.Value(value, v => (Color)v, placeholders, typeof(Color))
             : ParseColor(value);
     }
 

@@ -45,19 +45,15 @@ internal sealed partial class EditorSession
             return new RotatorRowModel(label, () => Turn(axis, -1), () => Turn(axis, 1));
         }).ToList();
 
-        ButtonModel[] buttons =
-        [
-            ButtonModel.Panel(new UiRect(10, 108, 95, 16), $"Step: {_angleSteps[_angleStep]}", () =>
+        var step = ButtonModel.Panel($"Step: {_angleSteps[_angleStep]}", () =>
             {
                 _angleStep = (_angleStep + 1) % _angleSteps.Length;
                 Render();
-            }),
-            ButtonModel.Panel(new UiRect(115, 108, 95, 16), "Custom", ShowRotationInput),
-            ButtonModel.Panel(new UiRect(10, 129, 95, 16), "Back", EnterCursor),
-            ButtonModel.Panel(new UiRect(115, 129, 95, 16), "Confirm", ConfirmRotation)
-        ];
+            });
+        var model = new RotatorModel(rows, step, ButtonModel.Panel("Custom", ShowRotationInput),
+            ButtonModel.Panel("Back", EnterCursor), ButtonModel.Panel("Confirm", ConfirmRotation));
 
-        return (preview, EditorViews.Rotator(new RotatorModel(rows, buttons), PanelPosition(40, 380, 130)));
+        return (preview, EditorViews.Rotator(model, PanelPosition(40, 380, 130)));
     }
 
     // Typed angles are shown in the rotator, where they are still to be confirmed.

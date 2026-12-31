@@ -1,0 +1,33 @@
+{
+  "model": "SampSharp.Entities.SAMP.UI.Editor.MoverPanelModel",
+  "elements": [
+    {"type":"panel","rect":[0,0,220,140],"color":"#14141EE6"},
+    {"type":"text","rect":[5,5,210,9],"text":"{Values}","height":8,"align":"Center"},
+    {"type":"text","rect":[5,17,210,8],"text":"{Title}","height":8,"align":"Center"},
+    {"type":"include","rect":[85,38,50,18],"component":"arrow","source":"{Up}"},
+    {"type":"include","rect":[85,86,50,18],"component":"arrow","source":"{Down}"},
+    {"type":"include","rect":[28,62,50,18],"component":"arrow","source":"{Left}"},
+    {"type":"include","rect":[142,62,50,18],"component":"arrow","source":"{Right}"},
+    {"type":"include","rect":[85,62,50,18],"component":"arrow","source":"{Mode}"},
+    {"type":"include","rect":[8,116,60,16],"component":"small","source":"{Keys}"},
+    {"type":"include","rect":[74,116,72,16],"component":"wide","source":"{Step}"},
+    {"type":"include","rect":[152,116,60,16],"component":"small","source":"{Done}"}
+  ],
+  "components": {
+    "arrow": {
+      "elements": [
+        {"type":"button","rect":[0,0,50,18],"color":"{CaptionColor}","background":"{Background}","caption":"{Caption}","click":"Click","height":9}
+      ]
+    },
+    "small": {
+      "elements": [
+        {"type":"button","rect":[0,0,60,16],"color":"{CaptionColor}","background":"{Background}","caption":"{Caption}","click":"Click","height":9}
+      ]
+    },
+    "wide": {
+      "elements": [
+        {"type":"button","rect":[0,0,72,16],"color":"{CaptionColor}","background":"{Background}","caption":"{Caption}","click":"Click","height":9}
+      ]
+    }
+  }
+}

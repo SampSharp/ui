@@ -20,11 +20,25 @@ internal sealed partial class EditorSession
             list.Add($"Component {name}");
         }
 
+        // Not from within a component, as that one may be among them.
+        var unused = _document.Scope.Component == null ? _document.UnusedComponents : [];
+        if (unused.Count > 0)
+        {
+            list.Add("Remove unused components");
+        }
+
         ShowList(list, index =>
         {
             if (index < types.Length)
             {
                 TryChange(() => Add(types[index]));
+                return;
+            }
+
+            if (index == types.Length + components.Length)
+            {
+                Confirm("Remove", $"Remove the unused components {string.Join(", ", unused)}?", "Remove",
+                    _document.RemoveUnusedComponents);
                 return;
             }
 
@@ -143,23 +157,24 @@ internal sealed partial class EditorSession
 
     private void RequestSave()
     {
-        Confirm("Save", $"Overwrite {Path.GetFileName(_path)}?", "Save", Save);
+        Confirm("Save", $"Overwrite {_file.Name}?", "Save", Save);
     }
 
     private void Save()
     {
         try
         {
-            File.WriteAllText(_path, _document.ToJson());
+            _file.Write(_document.ToJson());
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        // Any store can be used, each with its own exceptions.
+        catch (Exception e)
         {
             ShowError(e.Message);
             return;
         }
 
         _document.MarkSaved();
-        _player.SendClientMessage(Color.White, $"Saved {Path.GetFileName(_path)}");
+        _player.SendClientMessage(Color.White, $"Saved {_file.Name}");
         Render();
     }
 
@@ -167,11 +182,18 @@ internal sealed partial class EditorSession
     {
         if (!_document.IsModified)
         {
-            Close();
+            Leave();
             return;
         }
 
-        Confirm("Close", "Discard the unsaved changes?", "Discard", () => Close());
+        Confirm("Close", "Discard the unsaved changes?", "Discard", Leave);
+    }
+
+    // The player closes the editor, rather than it being replaced or the player disconnecting.
+    private void Leave()
+    {
+        Close();
+        _file.Closed?.Invoke();
     }
 
     private void Undo()

@@ -1,0 +1,23 @@
+{
+  "model": "TestMode.UI.ShopModel",
+  "elements": [
+    {"type":"panel","rect":[220,120,200,140],"color":"#000000C0"},
+    {"type":"text","rect":[230,126,180,11],"text":"Shop: {Bought} bought","align":"Center"},
+    {"type":"repeat","rect":[230,144,88,24],"component":"item","source":"{Items}","count":6,"columns":2},
+    {"type":"include","rect":[295,236,60,16],"component":"btn"},
+    {"type":"include","rect":[212,280,60,16],"component":"btn","parameters":{"btnText":"Sluiten"}}
+  ],
+  "components": {
+    "item": {
+      "elements": [
+        {"type":"button","rect":[0,0,82,18],"background":"#1B5E20","caption":"{Name} - ${Price}","click":"Buy"}
+      ]
+    },
+    "btn": {
+      "parameters": {"btnText":"Close","btnClick":"Close"},
+      "elements": [
+        {"type":"button","rect":[0,0,60,16],"background":"#FB8C00","caption":"{$btnText}","click":"{$btnClick}"}
+      ]
+    }
+  }
+}

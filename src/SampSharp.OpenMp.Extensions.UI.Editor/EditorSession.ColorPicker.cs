@@ -47,15 +47,15 @@ internal sealed partial class EditorSession
 
         List<ButtonModel> buttons =
         [
-            ButtonModel.Panel(new UiRect(11, 170, 62, 16), "Confirm", _pickedColor == null ? null : ConfirmColor),
-            ButtonModel.Panel(new UiRect(80, 170, 62, 16), "Custom",
+            ButtonModel.Panel("Confirm", _pickedColor == null ? null : ConfirmColor),
+            ButtonModel.Panel("Custom",
                 () => ShowPropertyInput(property, () => EnterPointerMode(EditorMode.ColorPicker))),
-            ButtonModel.Panel(new UiRect(149, 170, 62, 16), "Back", EnterCursor)
+            ButtonModel.Panel("Back", EnterCursor)
         ];
 
         if (IsOptionalColor(property.Name))
         {
-            buttons.Add(ButtonModel.Panel(new UiRect(218, 170, 62, 16), "None", () => PickColor(string.Empty)));
+            buttons.Add(ButtonModel.Panel("None", () => PickColor(string.Empty)));
         }
 
         var model = new ColorPickerModel(title, previous ?? default, _pickedColor != null && previous != null, palette, recent, buttons);

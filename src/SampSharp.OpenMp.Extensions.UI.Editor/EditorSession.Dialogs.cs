@@ -260,7 +260,7 @@ internal sealed partial class EditorSession
         var methods = ScopeOf(property.Name).ClickMethods;
         if (methods.Count == 0)
         {
-            ShowError("The model has no method which a button can call.");
+            ShowError("The model has no Action property which a button can call.");
             return;
         }
 

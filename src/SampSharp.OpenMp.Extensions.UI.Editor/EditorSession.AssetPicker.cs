@@ -67,29 +67,22 @@ internal sealed partial class EditorSession
         var property = _pickerProperty;
         var pages = (_matches.Length + PageSize - 1) / PageSize;
         var name = _pickedColor == null ? property.Value ?? "none" : _matches.First(x => x.Value == _pickedColor).Name;
-        UiRect marked = default;
 
         var cells = Enumerable.Range(0, PageSize).Select(i =>
         {
-            var rect = new UiRect(11 + i % Columns * 45.5f, 22 + i / Columns * 47, 41, 43);
             var index = _page * PageSize + i;
             var value = index < _matches.Length ? _matches[index].Value : null;
 
-            marked = value != null && value == _pickedColor ? rect : marked;
-            return new CellModel(rect, value, EditorDocument.KindOf(property.Name) == "sprite", value == null ? null : () => PickColor(value));
+            return new CellModel(value, EditorDocument.KindOf(property.Name) == "sprite", value != null && value == _pickedColor,
+                value == null ? null : () => PickColor(value));
         }).ToList();
 
-        const float top = 216;
-        ButtonModel[] buttons =
-        [
-            ButtonModel.Panel(new UiRect(11, top, 50, 16), "Prev", pages > 1 ? () => TurnPage(-1, pages) : null),
-            ButtonModel.Panel(new UiRect(65, top, 50, 16), "Next", pages > 1 ? () => TurnPage(1, pages) : null),
-            ButtonModel.Panel(new UiRect(119, top, 50, 16), "Search", () => ShowSearch(property)),
-            ButtonModel.Panel(new UiRect(173, top, 50, 16), "Back", EnterCursor),
-            ButtonModel.Panel(new UiRect(227, top, 52, 16), "Confirm", _pickedColor == null ? null : ConfirmColor)
-        ];
-
-        var model = new AssetPickerModel($"{name} ({_page + 1}/{pages})", cells, new MarkerModel(marked), buttons);
+        var model = new AssetPickerModel($"{name} ({_page + 1}/{pages})", cells,
+            ButtonModel.Panel("Prev", pages > 1 ? () => TurnPage(-1, pages) : null),
+            ButtonModel.Panel("Next", pages > 1 ? () => TurnPage(1, pages) : null),
+            ButtonModel.Panel("Search", () => ShowSearch(property)),
+            ButtonModel.Panel("Back", EnterCursor),
+            ButtonModel.Panel("Confirm", _pickedColor == null ? null : ConfirmColor));
 
         return (preview, EditorViews.AssetPicker(model, PanelPosition(20, 330, 90)));
     }

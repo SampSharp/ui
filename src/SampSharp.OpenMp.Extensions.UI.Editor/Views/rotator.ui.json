@@ -1,0 +1,26 @@
+{
+  "model": "SampSharp.Entities.SAMP.UI.Editor.RotatorModel",
+  "elements": [
+    {"type":"panel","rect":[0,0,220,150],"color":"#14141EE6"},
+    {"type":"text","rect":[5,6,210,9],"text":"Rotation and zoom","height":8,"align":"Center"},
+    {"type":"repeat","rect":[0,22,220,21],"component":"row","source":"{Rows}","count":4},
+    {"type":"include","rect":[10,108,95,16],"component":"button","source":"{Step}"},
+    {"type":"include","rect":[115,108,95,16],"component":"button","source":"{Custom}"},
+    {"type":"include","rect":[10,129,95,16],"component":"button","source":"{Back}"},
+    {"type":"include","rect":[115,129,95,16],"component":"button","source":"{Confirm}"}
+  ],
+  "components": {
+    "row": {
+      "elements": [
+        {"type":"text","rect":[10,4,90,9],"text":"{Label}","height":8,"align":"Center"},
+        {"type":"button","rect":[110,0,45,16],"background":"#3C3C5A","caption":"-","click":"Less","height":9},
+        {"type":"button","rect":[165,0,45,16],"background":"#3C3C5A","caption":"+","click":"More","height":9}
+      ]
+    },
+    "button": {
+      "elements": [
+        {"type":"button","rect":[0,0,95,16],"color":"{CaptionColor}","background":"{Background}","caption":"{Caption}","click":"Click","height":9}
+      ]
+    }
+  }
+}

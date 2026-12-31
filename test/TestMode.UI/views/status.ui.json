@@ -1,0 +1,7 @@
+{
+  "model": "TestMode.UI.PlayerStatus",
+  "elements": [
+    {"type":"progressBar","rect":[500,100,110,8],"value":"{Health}","max":100,"fill":"#B40000","background":"#400000"},
+    {"type":"text","rect":[500,110,110,8],"text":"Health {Health:0}","align":"Right","color":"#FFFFFF"}
+  ]
+}

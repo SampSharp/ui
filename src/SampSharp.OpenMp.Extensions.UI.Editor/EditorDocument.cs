@@ -66,12 +66,12 @@ internal sealed class EditorDocument
 
     public bool CanRedo => _redo.Count > 0;
 
-    public static EditorDocument Load<TModel>(string? json, TModel sample) where TModel : class
+    public static EditorDocument Load<TModel>(string? json, TModel sample, UiPlaceholders? placeholders = null) where TModel : class
     {
         var document = json == null ? new UiDocument { Model = typeof(TModel).FullName } : UiDocument.Parse(json);
 
-        return new EditorDocument(document, x => UiDocumentLoader<TModel>.Load(x).Render(sample),
-            EditorScope.Root(sample));
+        return new EditorDocument(document, x => UiDocumentLoader<TModel>.Load(x, placeholders).Render(sample),
+            EditorScope.Root(sample, placeholders));
     }
 
     // Edits the component of an element, until Leave.
@@ -201,6 +201,38 @@ internal sealed class EditorDocument
             .ToArray();
 
         return rects.Length == 0 ? (100, 20) : (rects.Max(x => x.Width), rects.Max(x => x.Height));
+    }
+
+    // The components which no element of the view shows, also not through another component.
+    public IReadOnlyList<string> UnusedComponents => Unused(_document);
+
+    public void RemoveUnusedComponents()
+    {
+        ChangeDocument(document =>
+        {
+            foreach (var name in Unused(document))
+            {
+                document.Components!.Remove(name);
+            }
+        });
+    }
+
+    private static List<string> Unused(UiDocument document)
+    {
+        var used = new HashSet<string>();
+        Visit(document.Elements);
+        return [.. document.Components?.Keys.Where(x => !used.Contains(x)) ?? []];
+
+        void Visit(List<UiDocumentElement> elements)
+        {
+            foreach (var element in elements)
+            {
+                if (element.Component is { } name && used.Add(name) && document.Components?.GetValueOrDefault(name) is { } component)
+                {
+                    Visit(component.Elements);
+                }
+            }
+        }
     }
 
     // Changes the elements which are being edited.

@@ -41,8 +41,8 @@ public abstract class UiInstance
     internal abstract IEnumerable<EntityId> Elements { get; }
 
     /// <summary>
-    /// Shows the current values of the model to the player. Only needed for models which do not implement
-    /// <see cref="INotifyPropertyChanged" />.
+    /// Shows the current values of the model to the player. Only needed for models which do not tell about their changes,
+    /// see <see cref="UiModelExtensions" />.
     /// </summary>
     public abstract void Refresh();
 
@@ -83,7 +83,7 @@ public sealed class UiInstance<TModel> : UiInstance where TModel : class
     private readonly IReadOnlyList<IUiHandle> _handles;
     private UiPrimitive[]? _rendered;
     private Action<UiInstance>?[] _clicks = [];
-    private HashSet<INotifyPropertyChanged> _observed = [];
+    private HashSet<object> _observed = [];
 
     internal UiInstance(IUiSurface surface, Player player, UiView<TModel> view, TModel model) : base(player)
     {
@@ -130,7 +130,7 @@ public sealed class UiInstance<TModel> : UiInstance where TModel : class
 
         var next = new UiPrimitive[_view.PrimitiveCount];
         var clicks = new Action<UiInstance>?[next.Length];
-        HashSet<INotifyPropertyChanged> observed = [];
+        HashSet<object> observed = new(ReferenceEqualityComparer.Instance);
         var frame = new UiFrame(next, clicks, default, observed);
         frame.Observe(Model);
         _view.Render(Model, frame);
@@ -188,16 +188,26 @@ public sealed class UiInstance<TModel> : UiInstance where TModel : class
     }
 
     // The model of the view and those of its components may change between renders.
-    private void Observe(HashSet<INotifyPropertyChanged> models)
+    private void Observe(HashSet<object> models)
     {
-        foreach (var model in _observed.Except(models))
+        foreach (var model in _observed.Where(x => !models.Contains(x)))
         {
-            model.PropertyChanged -= OnModelChanged;
+            UiChanges.Unsubscribe(model, Invalidate);
+
+            if (model is INotifyPropertyChanged notifier)
+            {
+                notifier.PropertyChanged -= OnModelChanged;
+            }
         }
 
-        foreach (var model in models.Except(_observed))
+        foreach (var model in models.Where(x => !_observed.Contains(x)))
         {
-            model.PropertyChanged += OnModelChanged;
+            UiChanges.Subscribe(model, Invalidate);
+
+            if (model is INotifyPropertyChanged notifier)
+            {
+                notifier.PropertyChanged += OnModelChanged;
+            }
         }
 
         _observed = models;

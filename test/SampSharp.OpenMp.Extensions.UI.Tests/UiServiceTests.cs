@@ -4,7 +4,7 @@ using Xunit;
 
 namespace SampSharp.Entities.SAMP.UI.Tests;
 
-public class UiServiceTests
+public partial class UiServiceTests
 {
     private readonly FakeSurface _surface = new();
     private readonly UiService _service;
@@ -81,13 +81,10 @@ public class UiServiceTests
         instance.IsClosed.ShouldBeTrue();
     }
 
-    private sealed class Model : UiViewModel
+    [UiObservable]
+    private sealed partial class Model
     {
-        public string Name
-        {
-            get;
-            set => SetProperty(ref field, value);
-        } = "a";
+        public partial string Name { get; set; } = "a";
 
         public int Count { get; set; }
     }

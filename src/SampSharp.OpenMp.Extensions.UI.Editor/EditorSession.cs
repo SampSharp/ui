@@ -29,7 +29,7 @@ internal sealed partial class EditorSession
     private static readonly string[] _rectNames = ["x", "y", "width", "height"];
 
     private readonly Player _player;
-    private readonly string _path;
+    private readonly EditorFile _file;
     private readonly EditorDocument _document;
     private readonly EditorScreen _screen;
     private readonly IDialogService _dialogs;
@@ -42,11 +42,11 @@ internal sealed partial class EditorSession
     private Keys _held;
     private Keys _previousKeys;
 
-    public EditorSession(Player player, string path, EditorDocument document, IUiSurface surface, IDialogService dialogs, TimeProvider time,
+    public EditorSession(Player player, EditorFile file, EditorDocument document, IUiSurface surface, IDialogService dialogs, TimeProvider time,
         List<string> recentColors, Action<EditorSession> closed)
     {
         _player = player;
-        _path = path;
+        _file = file;
         _document = document;
         _screen = new EditorScreen(surface, player);
         _dialogs = dialogs;

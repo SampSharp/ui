@@ -19,6 +19,23 @@ public void Edit(Player player, IUiEditorService editor)
 
 The sample model provides the values which are shown while editing.
 
+### Browsing the views
+
+With a view store (see the [library](../SampSharp.OpenMp.Extensions.UI/README.md#view-models-and-the-view-store)) the
+player can browse the folders and views, and the editor takes the sample data of the model by itself:
+
+```csharp
+editor.Browse(player);                 // folders and views; "New view" asks for the model and a name
+editor.Open(player, "shops/weapons");  // one view
+```
+
+A model without a `[UiSample]` method is created as it is, and the editor shows placeholders: the name of the property for
+an empty text, a white rectangle for an unknown color or sprite, three items for an empty list, and every element, also
+those which `visible` would hide.
+
+Closing a view which was opened from the browser returns to it. A new view is written when it is created, and a name such
+as `shops/main` puts it in a folder.
+
 | Mode | Controls |
 |---|---|
 | Cursor | Click an element to select it, or a button of the toolbar. `Prev` and `Next` select elements which are hard to click. Esc adjusts |
@@ -26,7 +43,7 @@ The sample model provides the values which are shown while editing.
 
 `Edit` changes texts, colours, bindings and the exact position, and for an `include` or `repeat` element opens its
 component with `Edit component`; `Back` returns. `Edit`, `Make component` moves another element into a new component, shown once or for each item of a list. In a component `Edit`, `Use parameter`
-turns a value into a parameter, which each use can then change. `Add` and `Delete` add and remove elements, also of the components in the file, `Copy` duplicates the selected one 10 to the right and down, `Undo` and `Redo` step through the changes of the session, `Save` writes, after a confirmation, the
+turns a value into a parameter, which each use can then change. `Add` and `Delete` add and remove elements, also of the components in the file, and `Add` removes unused components, `Copy` duplicates the selected one 10 to the right and down, `Undo` and `Redo` step through the changes of the session, `Save` writes, after a confirmation, the
 file. The editor works in the `Development` environment only, unless `AllowOutsideDevelopment` is set. Comments in the file
 are not preserved.
 

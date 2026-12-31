@@ -13,12 +13,12 @@
     "swatch": {
       "elements": [
         {"type":"panel","rect":[-2,-2,34,22],"visible":"{Marked}","color":"#FFFFFF"},
-        {"type":"panel","rect":[0,0,30,18],"color":"{Color}","click":"Press","enabled":"{Enabled}"}
+        {"type":"panel","rect":[0,0,30,18],"color":"{Color}","click":"Click"}
       ]
     },
     "button": {
       "elements": [
-        {"type":"button","rect":[0,0,62,16],"caption":"{Caption}","click":"Press","background":"{Background}","height":9,"color":"{CaptionColor}","enabled":"{Enabled}"}
+        {"type":"button","rect":[0,0,62,16],"color":"{CaptionColor}","background":"{Background}","caption":"{Caption}","click":"Click","height":9}
       ]
     }
   }

@@ -1,0 +1,33 @@
+{
+  "model": "SampSharp.Entities.SAMP.UI.Editor.AssetPickerModel",
+  "elements": [
+    {"type":"panel","rect":[0,0,290,240],"color":"#14141EE6"},
+    {"type":"text","rect":[5,6,280,9],"text":"{Title}","height":8,"align":"Center"},
+    {"type":"repeat","rect":[11,22,45.5,47],"component":"cell","source":"{Cells}","count":24,"columns":6},
+    {"type":"include","rect":[11,216,50,16],"component":"button","source":"{Previous}"},
+    {"type":"include","rect":[65,216,50,16],"component":"button","source":"{Next}"},
+    {"type":"include","rect":[119,216,50,16],"component":"button","source":"{Search}"},
+    {"type":"include","rect":[173,216,50,16],"component":"button","source":"{Back}"},
+    {"type":"include","rect":[227,216,52,16],"component":"wide","source":"{Confirm}"}
+  ],
+  "components": {
+    "cell": {
+      "elements": [
+        {"type":"panel","rect":[-2,-2,45,47],"visible":"{Marked}","color":"#FFFFFF"},
+        {"type":"panel","rect":[0,0,41,43],"visible":"{HasValue}","color":"#46465A"},
+        {"type":"sprite","rect":[0,0,41,43],"visible":"{ShowSprite}","click":"Click","sprite":"{Sprite}"},
+        {"type":"previewModel","rect":[0,0,41,43],"visible":"{ShowModel}","background":"#46465A","click":"Click","model":"{Model}"}
+      ]
+    },
+    "button": {
+      "elements": [
+        {"type":"button","rect":[0,0,50,16],"color":"{CaptionColor}","background":"{Background}","caption":"{Caption}","click":"Click","height":9}
+      ]
+    },
+    "wide": {
+      "elements": [
+        {"type":"button","rect":[0,0,52,16],"color":"{CaptionColor}","background":"{Background}","caption":"{Caption}","click":"Click","height":9}
+      ]
+    }
+  }
+}

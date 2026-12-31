@@ -11,6 +11,7 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/SampSharp.OpenMp.Extensions.UI/SampSharp.OpenMp.Extensions.UI.csproj" />
+    <Project Path="src/SampSharp.OpenMp.Extensions.UI.Generators/SampSharp.OpenMp.Extensions.UI.Generators.csproj" />
     <Project Path="src/SampSharp.OpenMp.Extensions.UI.Editor/SampSharp.OpenMp.Extensions.UI.Editor.csproj" />
   </Folder>
   <Folder Name="/test/">

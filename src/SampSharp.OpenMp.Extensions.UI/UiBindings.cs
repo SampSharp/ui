@@ -8,7 +8,7 @@ namespace SampSharp.Entities.SAMP.UI;
 internal static class UiBindings<TModel> where TModel : class
 {
     // A text with placeholders such as "Health: {Health:0}". Braces are escaped by doubling them.
-    public static Func<TModel, string> Text(string template)
+    public static Func<TModel, string> Text(string template, UiPlaceholders? placeholders = null)
     {
         var parts = new List<Func<TModel, string>>();
         var literal = new StringBuilder();
@@ -35,7 +35,16 @@ internal static class UiBindings<TModel> where TModel : class
                 var placeholder = template[(i + 1)..end].Split(':', 2);
                 var property = Property(placeholder[0]);
                 var format = placeholder.Length > 1 ? $"{{0:{placeholder[1]}}}" : "{0}";
-                parts.Add(model => string.Format(CultureInfo.CurrentCulture, format, property.GetValue(model)));
+                parts.Add(model =>
+                {
+                    if (placeholders == null)
+                    {
+                        return string.Format(CultureInfo.CurrentCulture, format, property.GetValue(model));
+                    }
+
+                    var value = UiPlaceholders.Read(property, model);
+                    return value is null or "" ? $"{{{property.Name}}}" : string.Format(CultureInfo.CurrentCulture, format, value);
+                });
 
                 i = end;
             }
@@ -65,7 +74,8 @@ internal static class UiBindings<TModel> where TModel : class
     }
 
     // A value such as "{Health}".
-    public static Func<TModel, TValue> Value<TValue>(string expression, Func<object, TValue> convert, params Type[] types)
+    public static Func<TModel, TValue> Value<TValue>(string expression, Func<object, TValue> convert,
+        UiPlaceholders? placeholders, params Type[] types)
     {
         if (expression.Length < 3 || expression[0] != '{' || expression[^1] != '}')
         {
@@ -80,36 +90,52 @@ internal static class UiBindings<TModel> where TModel : class
             throw new UiDocumentException($"Property '{property.Name}' of '{typeof(TModel).Name}' cannot be used here.");
         }
 
+        if (placeholders != null)
+        {
+            // A color which was never set is transparent, which would hide the element.
+            return model => convert(UiPlaceholders.Read(property, model) switch
+            {
+                null or Color { A: 0 } when type == typeof(Color) => Color.White,
+                null => Activator.CreateInstance(type)!,
+                var value => value
+            });
+        }
+
         return model => convert(property.GetValue(model) ?? throw new InvalidOperationException($"Property '{property.Name}' is null."));
     }
 
-    public static Action<UiInstance<TModel>> Click(string name)
+    // A property with an action. The element cannot be clicked while it is null.
+    public static (Action<UiInstance<TModel>> Click, Func<TModel, bool> Available) Click(string name)
     {
-        var methods = typeof(TModel).GetMethods(BindingFlags.Public | BindingFlags.Instance)
-            .Where(x => x.Name == name)
-            .ToArray();
+        var property = Property(name);
 
-        if (methods.Length != 1)
+        if (!IsClick(property.PropertyType))
         {
-            throw new UiDocumentException($"'{typeof(TModel).Name}' must have exactly one public method '{name}'.");
+            throw new UiDocumentException($"Property '{name}' of '{typeof(TModel).Name}' is not an Action, Action<Player> or Action<UiInstance>.");
         }
 
-        var method = methods[0];
-        var parameters = method.GetParameters().Select(x => x.ParameterType).ToArray();
-
-        if (parameters.Length > 1 || parameters.Any(x => x != typeof(Player) && !x.IsAssignableFrom(typeof(UiInstance<TModel>))))
+        return (instance =>
         {
-            throw new UiDocumentException($"Method '{name}' may only have a parameter of type Player or UiInstance.");
-        }
+            switch (property.GetValue(instance.Model))
+            {
+                case Action action:
+                    action();
+                    break;
+                case Action<UiInstance<TModel>> action:
+                    action(instance);
+                    break;
+                case Action<Player> action:
+                    action(instance.Player);
+                    break;
+            }
+        }, model => property.GetValue(model) != null);
+    }
 
-        return instance =>
-        {
-            object[] arguments = parameters.Length == 0
-                ? []
-                : [parameters[0] == typeof(Player) ? instance.Player : instance];
-
-            method.Invoke(instance.Model, BindingFlags.DoNotWrapExceptions, null, arguments, null);
-        };
+    public static bool IsClick(Type type)
+    {
+        return type == typeof(Action) || type == typeof(Action<Player>) ||
+               (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Action<>) &&
+                type.IsAssignableTo(typeof(Action<UiInstance<TModel>>)));
     }
 
     public static PropertyInfo Property(string name)

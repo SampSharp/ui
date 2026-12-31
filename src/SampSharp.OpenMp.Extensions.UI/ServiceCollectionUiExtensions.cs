@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -21,10 +22,36 @@ public static class ServiceCollectionUiExtensions
         }
 
         services.TryAddSingleton<IUiSurface, TextDrawSurface>();
+        services.TryAddSingleton<UiModels>();
+        services.TryAddSingleton<UiViewLibrary>();
+        services.TryAddSingleton<UiComponentViews>();
         services.AddSingleton<UiService>();
         services.AddSingleton<IUiService>(x => x.GetRequiredService<UiService>());
 
         return services.AddSystem<UiSystem>();
+    }
+
+    /// <summary>
+    /// Keeps the views of the game mode as <c>*.ui.json</c> files in a directory.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="directory">The directory of the views.</param>
+    /// <returns>The service collection for chaining.</returns>
+    public static IServiceCollection AddUiViewFiles(this IServiceCollection services, string directory)
+    {
+        return services.AddSingleton<IUiViewStore>(new UiFileViewStore(directory));
+    }
+
+    /// <summary>
+    /// Looks for view models, marked with <see cref="UiModelAttribute" />, in an assembly other than the entry assembly.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="assembly">The assembly.</param>
+    /// <returns>The service collection for chaining.</returns>
+    public static IServiceCollection AddUiModelsInAssembly(this IServiceCollection services, Assembly assembly)
+    {
+        ArgumentNullException.ThrowIfNull(assembly);
+        return services.AddSingleton(new UiModelAssembly(assembly));
     }
 
     /// <summary>
