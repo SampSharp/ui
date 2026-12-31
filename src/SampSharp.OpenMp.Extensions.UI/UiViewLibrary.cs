@@ -67,6 +67,32 @@ internal sealed class UiViewLibrary(IUiViewStore? store = null, SampSharpEnviron
     public void Write(string name, string json)
     {
         Store.Write(name, json);
+        Forget();
+    }
+
+    public void Delete(string name)
+    {
+        Store.Delete(name);
+        Forget();
+    }
+
+    // The new name must not be taken, also not with other casing, as a store can ignore that.
+    public void Move(string from, string to)
+    {
+        var json = Store.Read(from) ?? throw new UiDocumentException($"There is no view \"{from}\".");
+
+        if (string.Equals(from, to, StringComparison.OrdinalIgnoreCase) || Store.Read(to) != null)
+        {
+            throw new UiDocumentException($"There already is a view \"{to}\".");
+        }
+
+        Store.Write(to, json);
+        Store.Delete(from);
+        Forget();
+    }
+
+    private void Forget()
+    {
         _views.Clear();
         _models = null;
     }

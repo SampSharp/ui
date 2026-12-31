@@ -81,7 +81,10 @@ internal sealed partial class EditorSession
         }
 
         IReadOnlyList<(string Name, string? Value)> properties =
-            [.. EditorDocument.Properties(Element), .. _document.ParametersOf(Element)];
+        [
+            .. EditorDocument.Properties(Element).Concat(_document.ParametersOf(Element))
+                .OrderBy(x => Caption(x.Name), StringComparer.OrdinalIgnoreCase)
+        ];
         var list = PropertyList($"Edit {Element.Type}", "Edit", properties);
 
         var hasComponent = Element.Type is "include" or "repeat";
@@ -114,7 +117,9 @@ internal sealed partial class EditorSession
 
     private void ShowParameterProperties()
     {
-        var candidates = EditorDocument.ParameterCandidates(Element!);
+        var candidates = EditorDocument.ParameterCandidates(Element!)
+            .OrderBy(x => Caption(x.Name), StringComparer.OrdinalIgnoreCase)
+            .ToList();
         if (candidates.Count == 0)
         {
             ShowError("Give a property a value first.");

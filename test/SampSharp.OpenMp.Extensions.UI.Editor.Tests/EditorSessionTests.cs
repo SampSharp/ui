@@ -78,6 +78,40 @@ public sealed class EditorSessionTests : IDisposable
     }
 
     [Fact]
+    public void Mover_should_change_the_size_of_the_letters_of_a_text()
+    {
+        File.WriteAllText(_path, """{ "elements": [ { "type": "text", "rect": [10, 10, 50, 12], "text": "a" } ] }""");
+        Open();
+        ClickButton("Adjust");
+
+        ClickButton("Move");
+        ClickButton("Size");
+        ClickButton("Up");
+        ClickButton("Right");
+        ClickButton("Right");
+        ClickButton("Done");
+        Save();
+
+        File.ReadAllText(_path).ShouldContain("\"height\":13,\"letterWidth\":15");
+        File.ReadAllText(_path).ShouldContain("\"rect\":[10,10,50,12]");
+    }
+
+    [Fact]
+    public void Tick_should_change_the_size_of_the_letters_while_jump_is_held()
+    {
+        File.WriteAllText(_path, """{ "elements": [ { "type": "text", "rect": [10, 10, 50, 12], "text": "a" } ] }""");
+        Open();
+        Session.CancelSelection();
+        _keys = Keys.Jump;
+        _leftRight = -128;
+
+        Session.Tick();
+        Save();
+
+        File.ReadAllText(_path).ShouldContain("\"letterWidth\":11");
+    }
+
+    [Fact]
     public void Tick_should_wait_before_repeating()
     {
         Open();
@@ -111,7 +145,7 @@ public sealed class EditorSessionTests : IDisposable
     {
         Open();
         ClickButton("Edit");
-        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 1, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row("color"), null));
 
         ClickButton("Custom");
         _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, "red"));
@@ -130,8 +164,7 @@ public sealed class EditorSessionTests : IDisposable
         Open();
         ClickButton("Next");
         ClickButton("Edit");
-        var click = Array.FindIndex(EditorDocument.Properties(EditorDocument.Load(File.ReadAllText(_path), new Model()).Elements[1]).ToArray(), x => x.Name == "click");
-        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, click, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row("on click"), null));
 
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 1, null));
         Save();
@@ -149,6 +182,11 @@ public sealed class EditorSessionTests : IDisposable
         var table = _dialogs.Dialog.ShouldBeOfType<TablistDialog>();
         table.Header!.Columns.ShouldBe(["Option", "Value"]);
         table.ShouldContain(x => x.Columns[1].StartsWith('{') && x.Columns[1].Contains("}#"));
+
+        // Alphabetically, with what is done with components at the bottom.
+        var options = table.Select(x => x.Columns[0]).ToList();
+        options[^1].ShouldBe("Make component");
+        options[..^1].ShouldBe(options[..^1].Order(StringComparer.OrdinalIgnoreCase));
     }
 
     [Theory]
@@ -159,8 +197,7 @@ public sealed class EditorSessionTests : IDisposable
         Open();
         ClickButton("Next");
         ClickButton("Edit");
-        var font = Array.FindIndex(EditorDocument.Properties(EditorDocument.Load(File.ReadAllText(_path), new Model()).Elements[1]).ToArray(), x => x.Name == "font");
-        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, font, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row("font"), null));
 
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, row, null));
         Save();
@@ -285,7 +322,7 @@ public sealed class EditorSessionTests : IDisposable
         Open();
 
         ClickButton("Edit");
-        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 6, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row("Edit component"), null));
         ClickButton("Copy");
         ClickButton("Back");
         Save();
@@ -304,7 +341,7 @@ public sealed class EditorSessionTests : IDisposable
         Open();
 
         ClickButton("Edit");
-        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 5, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row("Make component"), null));
         _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, "row"));
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, use, null));
         Save();
@@ -350,14 +387,14 @@ public sealed class EditorSessionTests : IDisposable
         Open();
 
         ClickButton("Edit");
-        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 4, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row("Edit component"), null));
         ClickButton("Edit");
-        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 6, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row("Use parameter"), null));
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 0, null));
         _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, "accent"));
         ClickButton("Back");
         ClickButton("Edit");
-        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 4, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row("$accent"), null));
         ClickColor(Color.FromString("E53935", ColorFormat.RGB));
         ClickButton("Confirm");
         Save();
@@ -475,8 +512,7 @@ public sealed class EditorSessionTests : IDisposable
         ClickButton("Add");
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 1, null));
         ClickButton("Edit");
-        var box = Array.FindIndex(EditorDocument.Properties(new UiDocumentElement { Type = "text" }).ToArray(), x => x.Name == "box");
-        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, box, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row("background color"), null));
 
         ClickButton("Custom");
         _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, "#00000080"));
@@ -491,7 +527,7 @@ public sealed class EditorSessionTests : IDisposable
     {
         Open();
         ClickButton("Edit");
-        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 1, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row("color"), null));
         Session.Mode.ShouldBe(EditorMode.ColorPicker);
 
         ClickColor(Color.FromString("E53935", ColorFormat.RGB));
@@ -505,7 +541,7 @@ public sealed class EditorSessionTests : IDisposable
         File.ReadAllText(_path).ShouldContain("\"color\":\"#E53935\"");
 
         ClickButton("Edit");
-        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 1, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row("color"), null));
         _surface.Handles.Count(x => !x.Destroyed && x.Applied[^1].Selectable && x.Applied[^1].Color == Color.FromString("E53935", ColorFormat.RGB))
             .ShouldBe(2);
     }
@@ -517,11 +553,11 @@ public sealed class EditorSessionTests : IDisposable
         ClickButton("Add");
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 1, null));
 
-        SelectProperty("letterWidth");
+        SelectProperty("letter width");
         _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, "18"));
-        SelectProperty("proportional");
+        SelectProperty("proportional spacing");
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 2, null));
-        SelectProperty("outlineColor");
+        SelectProperty("outline and shadow color");
         ClickButton("Custom");
         _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, "#FF0000"));
         Save();
@@ -541,9 +577,7 @@ public sealed class EditorSessionTests : IDisposable
         ClickButton("Add");
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, type, null));
         ClickButton("Edit");
-        var element = new UiDocumentElement { Type = type == 4 ? "sprite" : "previewModel" };
-        var row = Array.FindIndex(EditorDocument.Properties(element).ToArray(), x => x.Name == property);
-        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, row, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row(property == "sprite" ? "sprite name" : "model ID"), null));
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 0, null));
         _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, term));
         Session.Mode.ShouldBe(EditorMode.AssetPicker);
@@ -613,8 +647,7 @@ public sealed class EditorSessionTests : IDisposable
         ClickButton("Add");
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 5, null));
         ClickButton("Edit");
-        var row = Array.FindIndex(EditorDocument.Properties(new UiDocumentElement { Type = "previewModel" }).ToArray(), x => x.Name == "rotation");
-        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, row, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row("rotation (x y z)"), null));
         ClickButton("+");
         ClickButton("Custom");
 
@@ -633,8 +666,7 @@ public sealed class EditorSessionTests : IDisposable
         ClickButton("Add");
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 5, null));
         ClickButton("Edit");
-        var row = Array.FindIndex(EditorDocument.Properties(new UiDocumentElement { Type = "previewModel" }).ToArray(), x => x.Name == "rotation");
-        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, row, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row("rotation (x y z)"), null));
         ClickButton("+");
         ClickButton("Confirm");
 
@@ -654,8 +686,7 @@ public sealed class EditorSessionTests : IDisposable
         ClickButton("Add");
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 5, null));
         ClickButton("Edit");
-        var row = Array.FindIndex(EditorDocument.Properties(new UiDocumentElement { Type = "previewModel" }).ToArray(), x => x.Name == "rotation");
-        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, row, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row("rotation (x y z)"), null));
         Session.Mode.ShouldBe(EditorMode.Rotator);
 
         ClickButton("+");
@@ -666,11 +697,19 @@ public sealed class EditorSessionTests : IDisposable
         File.ReadAllText(_path).ShouldContain("\"rotation\":[15,0,0],\"zoom\":1");
     }
 
-    private void SelectProperty(string name)
+    private void SelectProperty(string caption)
     {
         ClickButton("Edit");
-        var row = Array.FindIndex(EditorDocument.Properties(new UiDocumentElement { Type = "text" }).ToArray(), x => x.Name == name);
-        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, row, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row(caption), null));
+    }
+
+    // The row of the open table with this text in its first column.
+    private int Row(string caption)
+    {
+        var table = _dialogs.Dialog.ShouldBeOfType<TablistDialog>();
+        var row = table.ToList().FindIndex(x => x.Columns[0] == caption);
+        row.ShouldBeGreaterThanOrEqualTo(0, caption);
+        return row;
     }
 
     private void ClickColor(Color color)

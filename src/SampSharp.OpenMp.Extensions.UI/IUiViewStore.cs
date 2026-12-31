@@ -23,4 +23,10 @@ public interface IUiViewStore
     /// <param name="name">The name of the view.</param>
     /// <param name="json">The JSON of the view.</param>
     void Write(string name, string json);
+
+    /// <summary>
+    /// Removes a view. A folder without views is gone with its last one.
+    /// </summary>
+    /// <param name="name">The name of the view.</param>
+    void Delete(string name);
 }

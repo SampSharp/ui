@@ -11,6 +11,8 @@ internal sealed class UiViewBrowser(
     UiModels models,
     Action<string, Action> edit)
 {
+    private const string InvalidName = "A name consists of letters, digits, spaces, \"_\" and \"-\", with \"/\" between the folders.";
+
     public void Show(string folder = "")
     {
         IReadOnlyDictionary<string, string?> all;
@@ -45,7 +47,7 @@ internal sealed class UiViewBrowser(
         {
             var full = prefix + name;
             var model = models.Find(all[full]);
-            rows.Add((name, model?.Name ?? "unknown model", () => Edit(full, folder)));
+            rows.Add((name, model?.Name ?? "unknown model", () => ShowView(full, folder)));
         }
 
         rows.Add(("New view", " ", () => ShowModels(folder)));
@@ -63,6 +65,103 @@ internal sealed class UiViewBrowser(
         {
             ShowError(e.Message, () => Show(folder));
         }
+    }
+
+    private void ShowView(string name, string folder)
+    {
+        var list = new ListDialog(name, "OK", "Back") { "Edit", "Move/rename", "Delete" };
+
+        dialogs.Show(player, list, response =>
+        {
+            if (response.Response != DialogResponse.LeftButton)
+            {
+                Show(folder);
+                return;
+            }
+
+            switch (response.ItemIndex)
+            {
+                case 0:
+                    Edit(name, folder);
+                    break;
+                case 1:
+                    ShowMove(name, folder);
+                    break;
+                case 2:
+                    ConfirmDelete(name, folder);
+                    break;
+            }
+        });
+    }
+
+    private void ShowMove(string name, string folder)
+    {
+        var dialog = new InputDialog("Move/rename",
+            $"\"{name}\"\nNew name, such as \"main\" or \"shops/main\". Start with \"/\" for a path from the root; \"..\" goes up a folder.",
+            "Move", "Back");
+
+        dialogs.Show(player, dialog, response =>
+        {
+            if (response.Response != DialogResponse.LeftButton)
+            {
+                ShowView(name, folder);
+                return;
+            }
+
+            var target = UiViewName.Resolve(folder, response.InputText?.Trim() ?? string.Empty);
+            if (target == null)
+            {
+                ShowError(InvalidName, () => ShowMove(name, folder));
+                return;
+            }
+
+            try
+            {
+                views.Move(name, target);
+            }
+            catch (Exception e)
+            {
+                ShowError(e.Message, () => ShowMove(name, folder));
+                return;
+            }
+
+            Show(target.Contains('/') ? target[..target.LastIndexOf('/')] : string.Empty);
+        });
+    }
+
+    private void ConfirmDelete(string name, string folder)
+    {
+        dialogs.Show(player, new MessageDialog("Delete", $"Delete the view \"{name}\"? This cannot be undone.", "Delete", "Back"), response =>
+        {
+            if (response.Response != DialogResponse.LeftButton)
+            {
+                ShowView(name, folder);
+                return;
+            }
+
+            try
+            {
+                views.Delete(name);
+                Show(Existing(folder));
+            }
+            catch (Exception e)
+            {
+                ShowError(e.Message, () => Show(folder));
+            }
+        });
+    }
+
+    // The folder, or the nearest one above it which still has views.
+    private string Existing(string folder)
+    {
+        var names = views.ModelNames().Keys;
+
+        while (folder.Length > 0 && !names.Any(x => x.StartsWith(folder + "/", StringComparison.Ordinal)))
+        {
+            folder = folder.Contains('/') ? folder[..folder.LastIndexOf('/')] : string.Empty;
+        }
+
+        return folder;
     }
 
     // A new view needs a model, which decides what it can show.
@@ -86,7 +185,8 @@ internal sealed class UiViewBrowser(
     {
         var where = folder.Length == 0 ? string.Empty : $" in /{folder}";
         var dialog = new InputDialog($"New {model.Name} view",
-            $"Name{where}, such as \"main\". With \"/\" the view is put in a folder, such as \"shops/main\".", "Create", "Back");
+            $"Name{where}, such as \"main\" or \"shops/main\". Start with \"/\" for a path from the root; \"..\" goes up a folder.",
+            "Create", "Back");
 
         dialogs.Show(player, dialog, response =>
         {
@@ -102,13 +202,13 @@ internal sealed class UiViewBrowser(
 
     private void Create(string folder, Type model, string input)
     {
-        var name = folder.Length == 0 ? input : $"{folder}/{input}";
+        var name = UiViewName.Resolve(folder, input);
 
         try
         {
-            if (!UiViewName.IsValid(name))
+            if (name == null)
             {
-                ShowError("A name consists of letters, digits, spaces, \"_\" and \"-\".", () => ShowName(folder, model));
+                ShowError(InvalidName, () => ShowName(folder, model));
                 return;
             }
 

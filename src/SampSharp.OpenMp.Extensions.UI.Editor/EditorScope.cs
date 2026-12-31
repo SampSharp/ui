@@ -19,7 +19,8 @@ internal sealed class EditorScope
 
         const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly;
         var properties = model.GetProperties(flags);
-        Bindings = $"Properties: {string.Join(" ", properties.Select(x => $"{{{x.Name}}}"))}";
+        // Actions are only chosen for "click".
+        Bindings = $"Properties: {string.Join(" ", properties.Where(x => !IsClick(model, x.PropertyType)).Select(x => $"{{{x.Name}}}"))}";
         ClickMethods = [.. properties.Where(x => IsClick(model, x.PropertyType)).Select(x => x.Name)];
         VisibleBindings = [.. properties.Where(x => x.PropertyType == typeof(bool)).Select(x => $"{{{x.Name}}}")];
 
