@@ -15,5 +15,6 @@ First version.
 - Models need no base class, so they can be components; a component of a player shows its view by itself.
 - A source generator implements the partial properties of models.
 - Views are formatted with a global culture (invariant by default) or one of the player.
+- The editor lists the properties of an element in a table, with colors written in their color.
 - The editor has a browser of the folders and views, in which new views can be created.
 - Views of models without example data are shown in the editor with placeholders.

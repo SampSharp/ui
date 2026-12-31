@@ -139,6 +139,18 @@ public sealed class EditorSessionTests : IDisposable
         File.ReadAllText(_path).ShouldContain("\"click\":\"Stop\"");
     }
 
+    [Fact]
+    public void Edit_should_show_the_properties_as_a_table_with_colors_in_their_color()
+    {
+        Open();
+        ClickButton("Next");
+        ClickButton("Edit");
+
+        var table = _dialogs.Dialog.ShouldBeOfType<TablistDialog>();
+        table.Header!.Columns.ShouldBe(["Option", "Value"]);
+        table.ShouldContain(x => x.Columns[1].StartsWith('{') && x.Columns[1].Contains("}#"));
+    }
+
     [Theory]
     [InlineData(3, "\"font\":\"Pricedown\"")]
     [InlineData(0, "\"caption\":\"Go\",\"click\":\"Go\"")]

@@ -5,9 +5,13 @@ namespace SampSharp.Entities.SAMP.UI.Editor.Tests;
 internal sealed class FakeDialogs : IDialogService
 {
     private Action<object>? _respond;
+    private object? _dialog;
+
+    public object? Dialog => _dialog;
 
     public void Show<TResponse>(Player player, IDialog<TResponse> dialog, Action<TResponse> responseHandler) where TResponse : struct
     {
+        _dialog = dialog;
         _respond = x => responseHandler((TResponse)x);
     }
 
@@ -20,6 +24,13 @@ internal sealed class FakeDialogs : IDialogService
     {
         var respond = _respond.ShouldNotBeNull();
         _respond = null;
+
+        // Tests pick a row of a table in the same way as one of a list.
+        if (_dialog is TablistDialog && response is ListDialogResponse list)
+        {
+            response = new TablistDialogResponse(list.Response, list.ItemIndex, null);
+        }
+
         respond(response);
     }
 }
