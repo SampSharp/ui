@@ -17,7 +17,7 @@ public void Edit(Player player, IUiEditorService editor)
 }
 ```
 
-The sample model provides the values which are shown while editing.
+The sample model provides the values which are shown while editing; opening the editor shows them as JSON in the chat.
 
 ### Browsing the views
 

@@ -88,6 +88,12 @@ internal sealed class UiEditorService(
             x => _sessions.Remove(x.Player));
         _sessions[player] = session;
         session.Open();
+
+        player.SendClientMessage(Color.White, $"Sample data of {typeof(TModel).Name}:");
+        foreach (var line in SampleText.Lines(sample))
+        {
+            player.SendClientMessage(Color.White, line);
+        }
     }
 
     public void Close(Player player)

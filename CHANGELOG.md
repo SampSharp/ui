@@ -16,5 +16,6 @@ First version.
 - A source generator implements the partial properties of models.
 - Views are formatted with a global culture (invariant by default) or one of the player.
 - The editor lists the properties of an element in a table, with colors written in their color.
+- Opening a view in the editor shows the sample data as JSON in the chat.
 - The editor has a browser of the folders and views, in which new views can be created.
 - Views of models without example data are shown in the editor with placeholders.

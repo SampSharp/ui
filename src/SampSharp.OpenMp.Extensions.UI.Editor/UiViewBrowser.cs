@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace SampSharp.Entities.SAMP.UI.Editor;
@@ -26,29 +27,30 @@ internal sealed class UiViewBrowser(
         var prefix = folder.Length == 0 ? string.Empty : folder + "/";
         var inside = all.Keys.Where(x => x.StartsWith(prefix, StringComparison.Ordinal)).Select(x => x[prefix.Length..]).ToList();
 
-        var rows = new List<(string Text, Action Picked)>();
+        var rows = new List<(string Text, string Info, Action Picked)>();
 
         if (folder.Length > 0)
         {
             var parent = folder.Contains('/') ? folder[..folder.LastIndexOf('/')] : string.Empty;
-            rows.Add(("..", () => Show(parent)));
+            rows.Add(("..", " ", () => Show(parent)));
         }
 
         foreach (var sub in inside.Where(x => x.Contains('/')).Select(x => x[..x.IndexOf('/')]).Distinct().Order(StringComparer.OrdinalIgnoreCase))
         {
-            rows.Add(($"{sub}/", () => Show(prefix + sub)));
+            var count = inside.Count(x => x.StartsWith(sub + "/", StringComparison.Ordinal));
+            rows.Add(($"{sub}/", count == 1 ? "1 view" : $"{count} views", () => Show(prefix + sub)));
         }
 
         foreach (var name in inside.Where(x => !x.Contains('/')).Order(StringComparer.OrdinalIgnoreCase))
         {
             var full = prefix + name;
             var model = models.Find(all[full]);
-            rows.Add(($"{name} ({model?.Name ?? "unknown model"})", () => Edit(full, folder)));
+            rows.Add((name, model?.Name ?? "unknown model", () => Edit(full, folder)));
         }
 
-        rows.Add(("New view", () => ShowModels(folder)));
+        rows.Add(("New view", " ", () => ShowModels(folder)));
 
-        ShowList($"Views: /{folder}", rows, null);
+        ShowList($"Views: /{folder}", "Name", "Model", rows, null);
     }
 
     private void Edit(string name, string folder)
@@ -72,8 +74,12 @@ internal sealed class UiViewBrowser(
             return;
         }
 
-        var rows = models.Types.Select(x => (x.Name, (Action)(() => ShowName(folder, x)))).ToList();
-        ShowList("Model of the new view", rows, () => Show(folder));
+        var used = views.ModelNames().Values.ToList();
+        var rows = models.Types
+            .Select(x => (x.Name, used.Count(name => name == x.FullName).ToString(CultureInfo.InvariantCulture),
+                (Action)(() => ShowName(folder, x))))
+            .ToList();
+        ShowList("Model of the new view", "Model", "Views", rows, () => Show(folder));
     }
 
     private void ShowName(string folder, Type model)
@@ -124,13 +130,13 @@ internal sealed class UiViewBrowser(
     }
 
     // The right button goes back, or closes the browser.
-    private void ShowList(string title, List<(string Text, Action Picked)> rows, Action? back)
+    private void ShowList(string title, string first, string second, List<(string Text, string Info, Action Picked)> rows, Action? back)
     {
-        var list = new ListDialog(title, "OK", back == null ? "Close" : "Back");
+        var list = new TablistDialog(title, "OK", back == null ? "Close" : "Back", first, second);
 
-        foreach (var (text, _) in rows)
+        foreach (var (text, info, _) in rows)
         {
-            list.Add(text);
+            list.Add(text, info);
         }
 
         dialogs.Show(player, list, response =>
