@@ -18,6 +18,7 @@ First version.
 - The editor lists the properties of an element in a table, with colors written in their color.
 - Opening a view in the editor shows the sample data as JSON in the chat.
 - Adjust can change the letter size of texts and buttons, with buttons or with jump and the movement keys.
+- Progress bars can fill in four directions and have a border and a dimmed background by default; in view files `max` is 100 by default.
 - Views can be moved, renamed and deleted in the browser; the name of a view can be given as a path.
 - The options of the Edit menu are in alphabetical order.
 - The editor has a browser of the folders and views, in which new views can be created.

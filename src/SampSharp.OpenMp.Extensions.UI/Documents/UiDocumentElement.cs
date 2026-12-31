@@ -15,6 +15,9 @@ internal sealed class UiDocumentElement
     public float? Max { get; set; }
     public string? Fill { get; set; }
     public string? Background { get; set; }
+    public string? Direction { get; set; }
+    public float[]? Border { get; set; }
+    public string? BorderColor { get; set; }
     public string? Caption { get; set; }
     public string? Click { get; set; }
     public string? Sprite { get; set; }

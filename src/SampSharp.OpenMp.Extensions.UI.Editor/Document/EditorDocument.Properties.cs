@@ -12,7 +12,7 @@ internal sealed partial class EditorDocument
 {
     // The properties of which the value can be a parameter of a component.
     private static readonly string[] _parameterProperties =
-        ["text", "caption", "color", "background", "fill", "box", "outlineColor", "sprite", "model", "click"];
+        ["text", "caption", "color", "background", "fill", "borderColor", "box", "outlineColor", "sprite", "model", "click"];
 
     // The name of a property: for a parameter the kind of value which it is, followed by its name, such as "color$accent".
     public static string KindOf(string name)
@@ -107,6 +107,11 @@ internal sealed partial class EditorDocument
             case "color": element.Color = text; break;
             case "background": element.Background = text; break;
             case "fill": element.Fill = text; break;
+            case "direction": element.Direction = text; break;
+            case "border":
+                element.Border = text?.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(Number).ToArray();
+                break;
+            case "borderColor": element.BorderColor = text; break;
             case "value": element.Value = text; break;
             case "max": element.Max = text == null ? null : Number(text); break;
             case "click": element.Click = text; break;
@@ -184,7 +189,8 @@ internal sealed partial class EditorDocument
             "progressBar" =>
             [
                 ("value", element.Value), ("max", Text(element.Max)), ("fill", element.Fill),
-                ("background", element.Background)
+                ("background", element.Background), ("direction", element.Direction), ("border", Join(element.Border)),
+                ("borderColor", element.BorderColor)
             ],
             "button" =>
             [

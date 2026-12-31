@@ -98,10 +98,10 @@ internal static class UiDocumentLoader<TModel> where TModel : class
                     element.Height == null);
                 break;
             case "progressBar":
-                var max = element.Max ?? 1;
+                var max = element.Max ?? 100;
                 var value = UiBindings<TModel>.Value(Required(element.Value, "value"), Convert.ToSingle, placeholders, _numbers);
                 ui.ProgressBar(rect, model => value(model) / max, ColorValue(Required(element.Fill, "fill"), placeholders),
-                    ParseColor(Required(element.Background, "background")), visible);
+                    element.Background == null ? null : ParseColor(element.Background), visible, ProgressBarStyle(element));
                 break;
             case "button":
                 ui.Button(rect, UiBindings<TModel>.Text(Required(element.Caption, "caption"), placeholders),
@@ -300,6 +300,23 @@ internal static class UiDocumentLoader<TModel> where TModel : class
     private static string Required(string? value, string name)
     {
         return value ?? throw new UiDocumentException($"\"{name}\" is required.");
+    }
+
+    private static UiProgressBarStyle ProgressBarStyle(UiDocumentElement element)
+    {
+        var style = new UiProgressBarStyle();
+
+        if (element.Border is { } border && (border.Length != 2 || border.Any(x => !float.IsFinite(x) || x < 0)))
+        {
+            throw new UiDocumentException("\"border\" is a width and a height, such as [1.2, 2].");
+        }
+
+        return style with
+        {
+            Direction = element.Direction == null ? style.Direction : ParseEnum<UiProgressDirection>(element.Direction),
+            Border = element.Border == null ? style.Border : new Vector2(element.Border[0], element.Border[1]),
+            BorderColor = element.BorderColor == null ? null : ParseColor(element.BorderColor)
+        };
     }
 
     private static UiValue<TModel, Color> ColorValue(string value, UiPlaceholders? placeholders)
