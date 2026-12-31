@@ -62,6 +62,8 @@ internal sealed partial class EditorSession
 
     public int Selected => _selected;
 
+    private bool IsPanelOpen => Mode is EditorMode.ColorPicker or EditorMode.AssetPicker or EditorMode.Rotator or EditorMode.Mover;
+
     private UiDocumentElement? Element => _selected < _document.Elements.Count ? _document.Elements[_selected] : null;
 
     public void Open()
@@ -72,7 +74,7 @@ internal sealed partial class EditorSession
 
     public void Click(EntityId element)
     {
-        if (Mode is EditorMode.Cursor or EditorMode.ColorPicker or EditorMode.AssetPicker or EditorMode.Rotator or EditorMode.Mover)
+        if (Mode == EditorMode.Cursor || IsPanelOpen)
         {
             _screen.Click(element);
         }
@@ -85,7 +87,7 @@ internal sealed partial class EditorSession
         {
             EnterAdjust();
         }
-        else if (Mode is EditorMode.ColorPicker or EditorMode.AssetPicker or EditorMode.Rotator or EditorMode.Mover)
+        else if (IsPanelOpen)
         {
             EnterCursor();
         }
@@ -167,9 +169,15 @@ internal sealed partial class EditorSession
     private void EnterCursor()
     {
         _document.EndGroup();
-        Mode = EditorMode.Cursor;
-        Render();
         _player.ToggleControllable(true);
+        EnterPointerMode(EditorMode.Cursor);
+    }
+
+    // A mode in which the player clicks: the cursor or one of the panels.
+    private void EnterPointerMode(EditorMode mode)
+    {
+        Mode = mode;
+        Render();
         _player.SelectTextDraw(Hover);
     }
 
@@ -245,9 +253,7 @@ internal sealed partial class EditorSession
             return;
         }
 
-        Mode = mode;
-        Render();
-        _player.SelectTextDraw(Hover);
+        EnterPointerMode(mode);
     }
 
     private void Select(int index)

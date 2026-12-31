@@ -18,18 +18,13 @@ internal sealed partial class EditorSession
         list.Add("Search");
         list.Add("Custom value");
 
-        ShowDialog(list, response =>
+        ShowList(list, index =>
         {
-            if (response.Response != DialogResponse.LeftButton)
-            {
-                return;
-            }
-
-            if (response.ItemIndex == 0)
+            if (index == 0)
             {
                 ShowSearch(property);
             }
-            else if (response.ItemIndex == 1)
+            else
             {
                 ShowPropertyInput(property);
             }
@@ -57,14 +52,7 @@ internal sealed partial class EditorSession
 
             if (matches.Length == 0)
             {
-                var none = new MessageDialog("No results", $"Nothing matches \"{term}\".", "Search again", "Back");
-                ShowDialog(none, again =>
-                {
-                    if (again.Response == DialogResponse.LeftButton)
-                    {
-                        ShowSearch(property);
-                    }
-                });
+                Confirm("No results", $"Nothing matches \"{term}\".", "Search again", () => ShowSearch(property));
                 return;
             }
 
@@ -72,9 +60,7 @@ internal sealed partial class EditorSession
             _page = 0;
             _pickerProperty = property;
             _pickedColor = null;
-            Mode = EditorMode.AssetPicker;
-            Render();
-            _player.SelectTextDraw(Hover);
+            EnterPointerMode(EditorMode.AssetPicker);
         });
     }
 
@@ -82,14 +68,13 @@ internal sealed partial class EditorSession
     {
         var items = new List<(UiPrimitive, Action?)>();
         var preview = _pickedColor == null ? _document.Preview : _document.PreviewWith(_selected, (_pickerProperty.Name, _pickedColor));
-        items.AddRange(preview.Take(MaxTextDraws - AssetTextDraws).Select(x => (x with { Selectable = false }, (Action?)null)));
+        AddPreview(items, preview, AssetTextDraws);
 
-        var element = Element == null ? default : RectOf(Element);
-        var left = element.X + element.Width / 2 < ScreenWidth / 2 ? 330f : 20f;
+        var left = PanelLeft(20, 330);
         const float top = 90;
         var pages = (_matches.Length + PageSize - 1) / PageSize;
 
-        items.Add((UiPrimitive.Rectangle(new UiRect(left, top, 290, 240), new Color(20, 20, 30, 230), true), null));
+        AddPanel(items, new UiRect(left, top, 290, 240));
 
         var name = _pickedColor == null ? _pickerProperty.Value ?? "none" : _matches.First(x => x.Value == _pickedColor).Name;
         AddLabel(items, new UiRect(left + 5, top + 6, 280, 9), $"{name} ({_page + 1}/{pages})");

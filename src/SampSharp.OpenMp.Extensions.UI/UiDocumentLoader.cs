@@ -48,8 +48,8 @@ internal static class UiDocumentLoader<TModel> where TModel : class
 
         if (element.Rect.Any(n => n.Binding != null))
         {
-            var (left, top, right, bottom) = (Coordinate(x), Coordinate(y), Coordinate(width), Coordinate(height));
-            ui.BindNextRect(model => new UiRect(left(model), top(model), right(model), bottom(model)),
+            var (getX, getY, getWidth, getHeight) = (Coordinate(x), Coordinate(y), Coordinate(width), Coordinate(height));
+            ui.BindNextRect(model => new UiRect(getX(model), getY(model), getWidth(model), getHeight(model)),
                 element.Type == "text" && element.Height == null);
         }
 

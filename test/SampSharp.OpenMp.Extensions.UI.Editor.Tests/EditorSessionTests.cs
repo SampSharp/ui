@@ -403,6 +403,27 @@ public sealed class EditorSessionTests : IDisposable
     }
 
     [Fact]
+    public void Undo_should_revert_a_confirmed_rotation_and_zoom_at_once()
+    {
+        Open();
+        ClickButton("Add");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 5, null));
+        ClickButton("Edit");
+        var row = Array.FindIndex(EditorDocument.Properties(new UiDocumentElement { Type = "previewModel" }).ToArray(), x => x.Name == "rotation");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, row, null));
+        ClickButton("+");
+        ClickButton("Confirm");
+
+        ClickButton("Undo");
+        Save();
+
+        var saved = File.ReadAllText(_path);
+        saved.ShouldContain("previewModel");
+        saved.ShouldNotContain("rotation");
+        saved.ShouldNotContain("zoom");
+    }
+
+    [Fact]
     public void Rotator_should_turn_a_model_preview_after_confirmation()
     {
         Open();

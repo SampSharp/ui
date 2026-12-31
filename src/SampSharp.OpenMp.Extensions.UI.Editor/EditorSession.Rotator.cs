@@ -23,14 +23,7 @@ internal sealed partial class EditorSession
         }
 
         _zoom = Element?.Zoom ?? 1;
-        ResumeRotator();
-    }
-
-    private void ResumeRotator()
-    {
-        Mode = EditorMode.Rotator;
-        Render();
-        _player.SelectTextDraw(Hover);
+        EnterPointerMode(EditorMode.Rotator);
     }
 
     private (string Name, string Value)[] RotatorChanges()
@@ -46,13 +39,12 @@ internal sealed partial class EditorSession
     {
         var items = new List<(UiPrimitive, Action?)>();
         var preview = _document.PreviewWith(_selected, RotatorChanges());
-        items.AddRange(preview.Take(MaxTextDraws - RotatorTextDraws).Select(x => (x with { Selectable = false }, (Action?)null)));
+        AddPreview(items, preview, RotatorTextDraws);
 
-        var element = Element == null ? default : RectOf(Element);
-        var left = element.X + element.Width / 2 < ScreenWidth / 2 ? 380f : 40f;
+        var left = PanelLeft(40, 380);
         const float top = 130;
 
-        items.Add((UiPrimitive.Rectangle(new UiRect(left, top, 220, 150), new Color(20, 20, 30, 230), true), null));
+        AddPanel(items, new UiRect(left, top, 220, 150));
         AddLabel(items, new UiRect(left + 5, top + 6, 210, 9), "Rotation and zoom");
 
         var step = _angleSteps[_angleStep];
@@ -87,11 +79,7 @@ internal sealed partial class EditorSession
     {
         ShowPropertyInput(("rotation", RotatorChanges()[0].Value), ResumeRotator, value =>
         {
-            var parts = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            var angles = new float[3];
-
-            if (parts.Length != 0 && (parts.Length != 3 || parts.Where((x, i) =>
-                    !float.TryParse(x, NumberStyles.Float, CultureInfo.InvariantCulture, out angles[i]) || !float.IsFinite(angles[i])).Any()))
+            if (!TryParseAngles(value, out var angles))
             {
                 ShowDialog(new MessageDialog("Not possible", $"\"{value}\" is not three numbers.", "OK"), _ => ResumeRotator());
                 return;
@@ -100,6 +88,38 @@ internal sealed partial class EditorSession
             angles.CopyTo(_angles, 0);
             ResumeRotator();
         });
+
+        void ResumeRotator()
+        {
+            EnterPointerMode(EditorMode.Rotator);
+        }
+    }
+
+    // Nothing is three times zero.
+    private static bool TryParseAngles(string value, out float[] angles)
+    {
+        angles = new float[3];
+        var parts = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        if (parts.Length == 0)
+        {
+            return true;
+        }
+
+        if (parts.Length != angles.Length)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < angles.Length; i++)
+        {
+            if (!EditorDocument.TryParseNumber(parts[i], out angles[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     // The fourth axis is the zoom.
@@ -123,6 +143,8 @@ internal sealed partial class EditorSession
         var changes = RotatorChanges();
         EnterCursor();
 
+        // Rotation and zoom are one step in the history.
+        _document.BeginGroup();
         TryChange(() =>
         {
             foreach (var (name, value) in changes)
@@ -130,6 +152,7 @@ internal sealed partial class EditorSession
                 _document.SetProperty(_selected, name, value);
             }
         });
+        _document.EndGroup();
 
         Render();
     }

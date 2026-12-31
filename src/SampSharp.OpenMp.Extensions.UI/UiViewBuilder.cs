@@ -118,7 +118,8 @@ public sealed class UiViewBuilder<TModel> where TModel : class
         var area = Area(rect);
 
         _elements.Add(new UiElement<TModel>(1,
-            (state, target) => target[0] = UiPrimitive.Preview(area.Get(state), model.Get(state), options, tint.Get(state), visible?.Invoke(state) ?? true)));
+            (state, target) => target[0] =
+                UiPrimitive.Preview(area.Get(state), model.Get(state), options, tint.Get(state), visible?.Invoke(state) ?? true)));
         return this;
     }
 

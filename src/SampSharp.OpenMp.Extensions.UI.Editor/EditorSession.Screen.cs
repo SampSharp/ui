@@ -22,9 +22,7 @@ internal sealed partial class EditorSession
     {
         var items = new List<(UiPrimitive, Action?)>();
 
-        // Buttons of the edited view must not react to clicks.
-        items.AddRange(_document.Preview.Select(x => (x with { Selectable = false }, (Action?)null)));
-
+        AddPreview(items, _document.Preview);
         AddClickLayer(items);
 
         var selected = Element == null ? default : RectOf(Element);
@@ -46,14 +44,6 @@ internal sealed partial class EditorSession
             var text = $"+~k~~{name}~: {effect}.";
             return (_held & key) != 0 ? $"~y~{text}~w~" : text;
         }
-    }
-
-    private void AddOutline(List<(UiPrimitive, Action?)> items, UiRect selected, Color color)
-    {
-        items.Add((UiPrimitive.Rectangle(selected with { Height = 1 }, color, Element != null), null));
-        items.Add((UiPrimitive.Rectangle(selected with { Y = selected.Y + selected.Height - 1, Height = 1 }, color, Element != null), null));
-        items.Add((UiPrimitive.Rectangle(selected with { Width = 1 }, color, Element != null), null));
-        items.Add((UiPrimitive.Rectangle(selected with { X = selected.X + selected.Width - 1, Width = 1 }, color, Element != null), null));
     }
 
     private void AddClickLayer(List<(UiPrimitive, Action?)> items)
@@ -86,19 +76,19 @@ internal sealed partial class EditorSession
         // The upper row works on the elements, the lower one on the file.
         AddToolbarRow(items, top + 3,
         [
-            ("Prev", () => Select(_selected - 1)),
-            ("Next", () => Select(_selected + 1)),
-            ("Edit", ShowProperties),
-            ("Adjust", EnterMover),
-            ("Add", ShowAdd),
-            ("Delete", ShowDelete)
+            new("Prev", () => Select(_selected - 1)),
+            new("Next", () => Select(_selected + 1)),
+            new("Edit", ShowProperties),
+            new("Adjust", EnterMover),
+            new("Add", ShowAdd),
+            new("Delete", ShowDelete)
         ]);
         AddToolbarRow(items, top + 19,
         [
-            ("Undo", Undo),
-            ("Redo", Redo),
-            ("Save", RequestSave),
-            ("Close", RequestClose)
+            new("Undo", Undo, _document.CanUndo),
+            new("Redo", Redo, _document.CanRedo),
+            new("Save", RequestSave),
+            new("Close", RequestClose)
         ]);
 
         var status = Element == null
@@ -112,40 +102,6 @@ internal sealed partial class EditorSession
         items.Add((UiPrimitive.Label(new UiRect(84, top + 36, 472, 8), _document.IsModified ? status + " (unsaved)" : status, _statusStyle,
             Color.White, true), null));
         items.Add((UiPrimitive.Label(new UiRect(84, top + 47, 472, 8), help, _statusStyle, Color.White, true), null));
-    }
-
-    // A row of buttons in the middle of the toolbar.
-    private void AddToolbarRow(List<(UiPrimitive, Action?)> items, float y, (string Caption, Action Click)[] buttons)
-    {
-        const float spacing = 79;
-        var left = 320 - buttons.Length * spacing / 2 + 2;
-
-        for (var i = 0; i < buttons.Length; i++)
-        {
-            var rect = new UiRect(left + i * spacing, y, 75, 13);
-            var available = buttons[i].Caption switch
-            {
-                "Undo" => _document.CanUndo,
-                "Redo" => _document.CanRedo,
-                _ => true
-            };
-
-            items.Add((UiPrimitive.Rectangle(rect, new Color(60, 60, 90), true, selectable: true), buttons[i].Click));
-            items.Add((UiPrimitive.Label(rect with { Y = rect.Y + 2 }, buttons[i].Caption, _buttonStyle, available ? Color.White : Color.Gray,
-                true), null));
-        }
-    }
-
-    private void Undo()
-    {
-        _document.Undo();
-        Select(_selected);
-    }
-
-    private void Redo()
-    {
-        _document.Redo();
-        Select(_selected);
     }
 
     private UiRect RectOf(UiDocumentElement element)
