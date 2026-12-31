@@ -66,11 +66,16 @@ internal sealed class EditorDocument
 
     public bool CanRedo => _redo.Count > 0;
 
-    public static EditorDocument Load<TModel>(string? json, TModel sample, UiPlaceholders? placeholders = null) where TModel : class
+    public static EditorDocument Load<TModel>(string? json, TModel sample, UiPlaceholders? placeholders = null,
+        Func<CultureInfo>? culture = null) where TModel : class
     {
         var document = json == null ? new UiDocument { Model = typeof(TModel).FullName } : UiDocument.Parse(json);
 
-        return new EditorDocument(document, x => UiDocumentLoader<TModel>.Load(x, placeholders).Render(sample),
+        return new EditorDocument(document, x =>
+            {
+                using var _ = new UiCulture(culture?.Invoke());
+                return UiDocumentLoader<TModel>.Load(x, placeholders).Render(sample);
+            },
             EditorScope.Root(sample, placeholders));
     }
 

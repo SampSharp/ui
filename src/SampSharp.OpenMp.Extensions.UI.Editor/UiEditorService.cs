@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 
 namespace SampSharp.Entities.SAMP.UI.Editor;
@@ -9,7 +10,8 @@ internal sealed class UiEditorService(
     UiEditorOptions options,
     TimeProvider time,
     UiViewLibrary? views = null,
-    UiModels? models = null) : IUiEditorService
+    UiModels? models = null,
+    UiService? ui = null) : IUiEditorService
 {
     private readonly Dictionary<Player, EditorSession> _sessions = [];
     private readonly List<string> _recentColors = [];
@@ -78,7 +80,7 @@ internal sealed class UiEditorService(
     private void Start<TModel>(Player player, EditorFile file, string? json, TModel sample, UiPlaceholders? placeholders = null)
         where TModel : class
     {
-        var document = EditorDocument.Load(json, sample, placeholders);
+        var document = EditorDocument.Load(json, sample, placeholders, ui == null ? null : () => ui.GetCulture(player));
 
         Find(player)?.Close(replaced: true);
 

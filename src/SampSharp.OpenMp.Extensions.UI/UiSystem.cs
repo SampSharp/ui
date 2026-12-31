@@ -17,6 +17,6 @@ internal sealed class UiSystem(UiService uiService, UiComponentViews components)
     [Event]
     public void OnPlayerDisconnect(Player player, DisconnectReason _)
     {
-        uiService.CloseAll(player);
+        uiService.Remove(player);
     }
 }

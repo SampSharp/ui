@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using SampSharp.Entities;
 using SampSharp.Entities.SAMP;
@@ -35,6 +36,21 @@ public class UiDemoSystem : ISystem
     }
 
     // Sets the health, to try out bindings.
+    // The culture with which numbers and dates of views are formatted for this player, such as "nl-NL".
+    [PlayerCommand("uiculture")]
+    public void Culture(Player player, IUiService uiService, string name = "")
+    {
+        try
+        {
+            uiService.SetCulture(player, name.Length == 0 ? null : CultureInfo.GetCultureInfo(name));
+            player.SendClientMessage(Color.White, $"UI culture: {uiService.GetCulture(player).DisplayName}");
+        }
+        catch (CultureNotFoundException)
+        {
+            player.SendClientMessage(Color.Red, $"Unknown culture \"{name}\".");
+        }
+    }
+
     [PlayerCommand("hp")]
     public void Health(Player player, float health)
     {

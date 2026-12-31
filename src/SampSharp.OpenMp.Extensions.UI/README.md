@@ -35,6 +35,20 @@ model, a source generator implements the partial properties which have a setter,
 By hand this is `this.SetProperty(ref _field, value)`, or `this.NotifyChanged()` after changing something else. Models
 which implement `INotifyPropertyChanged` are followed too; anything else is shown again with `instance.Refresh()`.
 
+### Culture
+
+Views are formatted with `uiService.Culture`, which is the invariant culture unless you change it. A player can have a
+culture of their own; with `null` they follow the global one again:
+
+```csharp
+uiService.Culture = CultureInfo.GetCultureInfo("en-GB");
+uiService.SetCulture(player, CultureInfo.GetCultureInfo("nl-NL")); // "1,5" for this player
+uiService.SetCulture(player, null);
+```
+
+The culture is the current culture while a view is rendered, so it applies to the formats of view files, to the code of
+views and to properties of the model.
+
 ### Models which are components
 
 A view model can be a `Component`. Adding it to a player shows its view from the [view store](#view-models-and-the-view-store),

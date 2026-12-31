@@ -14,5 +14,6 @@ First version.
 - View models are marked with `[UiModel]`; a view store (files, or your own) lets code show a view by its model or name.
 - Models need no base class, so they can be components; a component of a player shows its view by itself.
 - A source generator implements the partial properties of models.
+- Views are formatted with a global culture (invariant by default) or one of the player.
 - The editor has a browser of the folders and views, in which new views can be created.
 - Views of models without example data are shown in the editor with placeholders.

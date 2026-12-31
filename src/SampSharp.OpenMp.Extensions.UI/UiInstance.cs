@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.ComponentModel;
 
 namespace SampSharp.Entities.SAMP.UI;
@@ -38,6 +39,9 @@ public abstract class UiInstance
 
     internal Action<UiInstance>? Closed { get; set; }
 
+    // The culture with which the view is formatted; that of the thread if there is none.
+    internal Func<CultureInfo?>? Culture { get; set; }
+
     internal abstract IEnumerable<EntityId> Elements { get; }
 
     /// <summary>
@@ -60,6 +64,12 @@ public abstract class UiInstance
         {
             Invalidated?.Invoke(this);
         }
+    }
+
+    // Renders again on the next tick.
+    internal void Redraw()
+    {
+        Invalidate();
     }
 
     internal void Flush()
@@ -133,7 +143,12 @@ public sealed class UiInstance<TModel> : UiInstance where TModel : class
         HashSet<object> observed = new(ReferenceEqualityComparer.Instance);
         var frame = new UiFrame(next, clicks, default, observed);
         frame.Observe(Model);
-        _view.Render(Model, frame);
+
+        using (new UiCulture(Culture?.Invoke()))
+        {
+            _view.Render(Model, frame);
+        }
+
         Observe(observed);
         _clicks = clicks;
 

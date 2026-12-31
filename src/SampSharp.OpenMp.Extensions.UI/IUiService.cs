@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace SampSharp.Entities.SAMP.UI;
 
 /// <summary>
@@ -5,6 +7,25 @@ namespace SampSharp.Entities.SAMP.UI;
 /// </summary>
 public interface IUiService
 {
+    /// <summary>
+    /// Gets or sets the culture with which views are formatted, for players without one of their own. The default is
+    /// <see cref="CultureInfo.InvariantCulture" />.
+    /// </summary>
+    CultureInfo Culture { get; set; }
+
+    /// <summary>
+    /// Sets the culture with which views of a player are formatted. Shown views are formatted again.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <param name="culture">The culture, or <see langword="null" /> to use <see cref="Culture" />.</param>
+    void SetCulture(Player player, CultureInfo? culture);
+
+    /// <summary>
+    /// Gets the culture with which views of a player are formatted: their own, or else <see cref="Culture" />.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    CultureInfo GetCulture(Player player);
+
     /// <summary>
     /// Shows a view to a player. It stays visible until it is closed or the player disconnects.
     /// </summary>
