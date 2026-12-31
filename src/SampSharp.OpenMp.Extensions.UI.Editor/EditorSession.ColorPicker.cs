@@ -5,9 +5,6 @@ internal sealed partial class EditorSession
 {
     private const int MaxRecentColors = 8;
 
-    // The panel, the grid, the recent colors, the marker, the labels and the buttons.
-    private const int PickerTextDraws = 60;
-
     private static readonly string[] _palette =
     [
         "#000000", "#202020", "#404040", "#606060", "#808080", "#A0A0A0", "#C0C0C0", "#FFFFFF",
@@ -28,74 +25,64 @@ internal sealed partial class EditorSession
         EnterPointerMode(EditorMode.ColorPicker);
     }
 
-    private List<(UiPrimitive, Action?)> BuildColorPicker()
+    private (UiPrimitive[], UiContent) BuildColorPicker()
     {
-        var items = new List<(UiPrimitive, Action?)>();
         var preview = _pickedColor == null ? _document.Preview : _document.PreviewWith(_selected, (_pickerProperty.Name, _pickedColor));
-        AddPreview(items, preview, PickerTextDraws);
-        UiRect marked = default;
-
-        var left = PanelLeft(20, 330);
-        const float top = 110;
-
-        AddPanel(items, new UiRect(left, top, 290, 200));
-        var was = string.IsNullOrEmpty(_pickerProperty.Value) ? "none" : _pickerProperty.Value;
-        var title = _pickedColor == null
-            ? $"{Caption(_pickerProperty.Name)}: {was}"
-            : $"{Caption(_pickerProperty.Name)}: {(_pickedColor.Length == 0 ? "none" : _pickedColor)} (was {was})";
-        AddLabel(items, new UiRect(left + 5, top + 6, 250, 9), title);
-
-        // A swatch of the color from before; hidden for "none" and bindings. Always there, like the marker.
-        var previous = was.StartsWith('#') ? was[1..] : null;
-        var previousColor = previous == null ? default : Color.FromString(previous, previous.Length == 6 ? ColorFormat.RGB : ColorFormat.RGBA);
-        items.Add((UiPrimitive.Rectangle(new UiRect(left + 260, top + 4, 22, 13), previousColor, _pickedColor != null && previous != null), null));
-
-        for (var i = 0; i < _palette.Length; i++)
-        {
-            var rect = new UiRect(left + 11 + i % 8 * 34, top + 22 + i / 8 * 22, 30, 18);
-            marked = _palette[i] == _pickedColor ? rect : marked;
-            AddSwatch(items, rect, _palette[i]);
-        }
-
-        AddLabel(items, new UiRect(left + 5, top + 114, 280, 8), "Recently used");
-
-        for (var i = 0; i < MaxRecentColors; i++)
-        {
-            var rect = new UiRect(left + 11 + i * 34, top + 128, 30, 18);
-
-            if (i < _recentColors.Count)
-            {
-                marked = marked == default && _recentColors[i] == _pickedColor ? rect : marked;
-                AddSwatch(items, rect, _recentColors[i]);
-            }
-            else
-            {
-                items.Add((UiPrimitive.Rectangle(rect, new Color(255, 255, 255, 20), true), null));
-            }
-        }
-
         var property = _pickerProperty;
-        AddMarker(items, marked);
+        var was = string.IsNullOrEmpty(property.Value) ? "none" : property.Value;
+        var title = _pickedColor == null
+            ? $"{Caption(property.Name)}: {was}"
+            : $"{Caption(property.Name)}: {(_pickedColor.Length == 0 ? "none" : _pickedColor)} (was {was})";
 
-        AddPickerButton(items, new UiRect(left + 11, top + 170, 62, 16), "Confirm", _pickedColor == null ? null : ConfirmColor);
-        AddPickerButton(items, new UiRect(left + 80, top + 170, 62, 16), "Custom",
-            () => ShowPropertyInput(property, () => EnterPointerMode(EditorMode.ColorPicker)));
-        AddPickerButton(items, new UiRect(left + 149, top + 170, 62, 16), "Back", EnterCursor);
+        // A swatch of the color from before; hidden for "none" and bindings.
+        var previous = was.StartsWith('#') ? ParseColor(was) : (Color?)null;
+
+        var palette = _palette
+            .Select((x, i) => Swatch(new UiRect(11 + i % 8 * 34, 22 + i / 8 * 22, 30, 18), x))
+            .ToList();
+        var recent = Enumerable.Range(0, MaxRecentColors)
+            .Select(i => new UiRect(11 + i * 34, 128, 30, 18))
+            .Select((rect, i) => i < _recentColors.Count
+                ? Swatch(rect, _recentColors[i])
+                : new AreaModel(rect, new Color(255, 255, 255, 20), null))
+            .ToList();
+
+        var marked = _pickedColor == null
+            ? default
+            : _palette.Contains(_pickedColor)
+                ? palette[Array.IndexOf(_palette, _pickedColor)].Rect
+                : _recentColors.Contains(_pickedColor)
+                    ? recent[_recentColors.IndexOf(_pickedColor)].Rect
+                    : default;
+
+        List<ButtonModel> buttons =
+        [
+            ButtonModel.Panel(new UiRect(11, 170, 62, 16), "Confirm", _pickedColor == null ? null : ConfirmColor),
+            ButtonModel.Panel(new UiRect(80, 170, 62, 16), "Custom",
+                () => ShowPropertyInput(property, () => EnterPointerMode(EditorMode.ColorPicker))),
+            ButtonModel.Panel(new UiRect(149, 170, 62, 16), "Back", EnterCursor)
+        ];
 
         if (IsOptionalColor(property.Name))
         {
-            AddPickerButton(items, new UiRect(left + 218, top + 170, 62, 16), "None", () => PickColor(string.Empty));
+            buttons.Add(ButtonModel.Panel(new UiRect(218, 170, 62, 16), "None", () => PickColor(string.Empty)));
         }
 
-        return items;
+        var model = new ColorPickerModel(title, previous ?? default, _pickedColor != null && previous != null, palette, recent,
+            new MarkerModel(marked), buttons);
+
+        return (preview, EditorViews.ColorPicker(model, PanelPosition(20, 330, 110)));
     }
 
-    private void AddSwatch(List<(UiPrimitive, Action?)> items, UiRect rect, string value)
+    private AreaModel Swatch(UiRect rect, string value)
+    {
+        return new AreaModel(rect, ParseColor(value), () => PickColor(value));
+    }
+
+    private static Color ParseColor(string value)
     {
         var digits = value[1..];
-        var color = Color.FromString(digits, digits.Length == 6 ? ColorFormat.RGB : ColorFormat.RGBA);
-
-        items.Add((UiPrimitive.Rectangle(rect, color, true, selectable: true), () => PickColor(value)));
+        return Color.FromString(digits, digits.Length == 6 ? ColorFormat.RGB : ColorFormat.RGBA);
     }
 
     private bool IsOptionalColor(string name)

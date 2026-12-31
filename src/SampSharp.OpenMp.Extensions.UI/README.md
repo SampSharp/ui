@@ -46,6 +46,25 @@ The model can also be a binding, such as `"{Vehicle}"`.
 A player can have at most 256 player text draws. A panel, line of text, sprite or preview uses one, a button or progress bar
 two.
 
+## Components and lists
+
+A view can contain other views. A component has its own model and coordinates relative to its own origin; `Repeat` shows one
+for each item of a list, and `Slot` shows a view which is chosen while running.
+
+```csharp
+private static readonly UiView<Item> Row = UiView.Create<Item>(ui => ui
+    .Button(new UiRect(0, 0, 100, 14), ui.Bind(x => x.Name), x => x.Model.Select(), Color.Blue));
+
+private static readonly UiView<Shop> Shop = UiView.Create<Shop>(ui => ui
+    .Repeat(8, Row, x => x.Page, i => new Vector2(20, 100 + i * 16)));
+```
+
+- `ui.Bind` binds any value, including the rectangle of an element.
+- A list has a fixed number of slots, as text draws are created when the view is shown. Unused slots are hidden.
+- A click in a component calls it with a `UiInstance` of the model of the component.
+- Changes of the model of a component are shown like those of the model of the view.
+- `Panel`, `Sprite` and `PreviewModel` take a `click` to become clickable, and like buttons an `enabled`.
+
 ## View files
 
 A view can also be loaded from a `*.ui.json` file with `UiView.Parse<HudModel>(File.ReadAllText(path))`. Texts may contain

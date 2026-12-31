@@ -1,58 +1,49 @@
 namespace SampSharp.Entities.SAMP.UI.Editor;
 
-// Everything the editor draws for a player: primitives in drawing order, each with an optional click action.
+// What a player sees of the editor: the edited view, with the toolbar or a panel on top of it.
 internal sealed class EditorScreen(IUiSurface surface, Player player)
 {
-    private IReadOnlyList<IUiHandle> _handles = [];
-    private UiPrimitive[] _rendered = [];
-    private Action?[] _actions = [];
+    private const int MaxTextDraws = 256;
 
-    public void Render(IReadOnlyList<(UiPrimitive Primitive, Action? Click)> items)
+    private readonly Layers _layers = new();
+    private UiInstance<Layers>? _instance;
+    private (int Preview, int Overlay) _size;
+
+    public void Show(UiPrimitive[] preview, UiContent overlay)
     {
-        if (items.Count != _handles.Count)
+        // The overlay is what the player works with, so the preview is what gives up text draws.
+        _layers.Preview = UiContent.Of(preview[..Math.Min(preview.Length, MaxTextDraws - overlay.PrimitiveCount)]);
+        _layers.Overlay = overlay;
+        var size = (_layers.Preview.PrimitiveCount, _layers.Overlay.PrimitiveCount);
+
+        if (_instance == null || size != _size)
         {
             // New text draws, as the drawing order depends on their IDs.
             Destroy();
-            _handles = surface.Create(player, items.Count);
+            _size = size;
+            var view = UiView.Create<Layers>(ui => ui
+                .Slot(size.Item1, x => x.Preview, interactive: false)
+                .Slot(size.Item2, x => x.Overlay));
+            _instance = new UiInstance<Layers>(surface, player, view, _layers);
         }
 
-        for (var i = 0; i < items.Count; i++)
-        {
-            UiPrimitive? previous = i < _rendered.Length ? _rendered[i] : null;
-
-            if (previous != items[i].Primitive)
-            {
-                _handles[i].Apply(items[i].Primitive, previous);
-            }
-        }
-
-        _rendered = [.. items.Select(x => x.Primitive)];
-        _actions = [.. items.Select(x => x.Click)];
+        _instance.Refresh();
     }
 
-    public bool Click(EntityId element)
+    public void Click(EntityId element)
     {
-        for (var i = 0; i < _handles.Count; i++)
-        {
-            if (_handles[i].Id == element)
-            {
-                _actions[i]?.Invoke();
-                return true;
-            }
-        }
-
-        return false;
+        _instance?.Click(element);
     }
 
     public void Destroy()
     {
-        foreach (var handle in _handles)
-        {
-            handle.Destroy();
-        }
+        _instance?.Close();
+        _instance = null;
+    }
 
-        _handles = [];
-        _rendered = [];
-        _actions = [];
+    private sealed class Layers
+    {
+        public UiContent Preview { get; set; }
+        public UiContent Overlay { get; set; }
     }
 }

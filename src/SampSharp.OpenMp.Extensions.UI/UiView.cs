@@ -19,32 +19,19 @@ public sealed class UiView<TModel> where TModel : class
     internal UiPrimitive[] Render(TModel model)
     {
         var result = new UiPrimitive[PrimitiveCount];
-        var offset = 0;
-
-        foreach (var element in _elements)
-        {
-            element.Render(model, result.AsSpan(offset, element.PrimitiveCount));
-            offset += element.PrimitiveCount;
-        }
-
+        Render(model, new UiFrame(result, new Action<UiInstance>?[PrimitiveCount], default, null));
         return result;
     }
 
-    internal Action<UiInstance<TModel>>? GetClickHandler(int primitive)
+    internal void Render(TModel model, UiFrame frame)
     {
         var offset = 0;
 
         foreach (var element in _elements)
         {
+            element.Render(model, frame.Slice(offset, element.PrimitiveCount));
             offset += element.PrimitiveCount;
-
-            if (primitive < offset)
-            {
-                return element.Click;
-            }
         }
-
-        return null;
     }
 }
 

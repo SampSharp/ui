@@ -37,7 +37,7 @@ internal sealed partial class EditorSession
         };
 
         // Each element takes at most two text draws, plus its clickable layer.
-        if (_document.Preview.Length + _document.Elements.Count + 3 + ChromeTextDraws > MaxTextDraws)
+        if (_document.Preview.Length + _document.Elements.Count + 3 + EditorViews.ChromeTextDraws > MaxTextDraws)
         {
             throw new UiDocumentException($"A player cannot have more than {MaxTextDraws} text draws.");
         }

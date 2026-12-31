@@ -8,6 +8,6 @@
     {"type":"button","rect":[500,156,52,18],"visible":"{LowHealth}","background":"#006E00","caption":"Heal","click":"Heal"},
     {"type":"button","rect":[558,156,52,18],"background":"#6E0000","caption":"Close","click":"Close"},
     {"type":"sprite","rect":[599,15,18,18],"visible":"{ShowWarning}","sprite":"hud:radar_propertyR"},
-    {"type":"previewModel","rect":[518,327.8,99,100],"background":"#00000080","model":"422","rotation":[-15,0,90],"zoom":1,"vehicleColors":[255,255]}
+    {"type":"previewModel","rect":[516,327.8,99,100],"background":"#00000080","model":"422","rotation":[-15,0,90],"zoom":1,"vehicleColors":[255,255]}
   ]
 }
