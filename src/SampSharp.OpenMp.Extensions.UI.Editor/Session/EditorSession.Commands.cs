@@ -74,7 +74,7 @@ internal sealed partial class EditorSession
             "previewModel" => new UiDocumentElement { Type = type, Rect = [270, 170, 100, 100], Model = "411", Background = "#00000080" },
             "progressBar" => new UiDocumentElement
             {
-                Type = type, Rect = rect, Value = _document.NumericBinding, Max = 100, Fill = "#FF0000", Background = "#3C0000"
+                Type = type, Rect = [rect[0], rect[1], 55.5f, 7], Value = _document.NumericBinding ?? "50", Max = 100, Fill = "#B40000"
             },
             _ => new UiDocumentElement
             {
@@ -164,7 +164,7 @@ internal sealed partial class EditorSession
     {
         try
         {
-            _file.Write(_document.ToJson());
+            _file.Write!(_document.ToJson());
         }
         // Any store can be used, each with its own exceptions.
         catch (Exception e)

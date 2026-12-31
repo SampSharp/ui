@@ -33,12 +33,14 @@ A model without a `[UiSample]` method is created as it is, and the editor shows 
 an empty text, a white rectangle for an unknown color or sprite, three items for an empty list, and every element, also
 those which `visible` would hide.
 
-Choosing a view offers `Edit`, `Move/rename` and `Delete`. Closing a view which was opened from the browser returns to it. A new view is written when it is created, and its name is a path: relative to the folder, from the root with `/`, up with
+Choosing a view offers `Edit`, `Move/rename` and `Delete`. A view which is only in a read-only store can be opened to
+look at, without saving, moving or deleting it. A change of a view which is also in a read-only store is written to a store
+which takes precedence, and deleting that copy brings the other version back. Closing a view which was opened from the browser returns to it. A new view is written when it is created, and its name is a path: relative to the folder, from the root with `/`, up with
 `..`. Folders exist only as long as there are views in them.
 
 | Mode | Controls |
 |---|---|
-| Cursor | Click an element to select it, or a button of the toolbar. `Prev` and `Next` select elements which are hard to click. Esc adjusts |
+| Cursor | Click an element to select it, or a button of the toolbar. `<` and `>` select elements which are hard to click. Esc adjusts |
 | Adjust (frozen) | Movement keys move the selection, with walk they resize it, with jump they change the letter size of a text or button, with sprint in steps of 10, with crouch in steps of 0.1. Enter returns to the cursor |
 
 `Edit` changes texts, colours, bindings and the exact position, and for an `include` or `repeat` element opens its

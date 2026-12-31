@@ -4,10 +4,12 @@ namespace SampSharp.Entities.SAMP.UI.Editor;
 
 internal sealed record ButtonModel(string Caption, Action? Click, Color Background, Color CaptionColor)
 {
-    // A button of the toolbar without an action has a gray caption.
-    public static ButtonModel Toolbar(string caption, Action? click)
+    // A button of the toolbar without an action is darker, with a gray caption.
+    public static ButtonModel Toolbar(string caption, Action? click, Color? background = null)
     {
-        return new ButtonModel(caption, click, new Color(60, 60, 90), click == null ? Color.Gray : Color.White);
+        return click == null
+            ? Panel(caption, null)
+            : new ButtonModel(caption, click, background ?? new Color(60, 60, 90), Color.White);
     }
 
     // A button of a panel without an action is shown as disabled.

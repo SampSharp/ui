@@ -50,7 +50,10 @@ internal sealed class UiViewBrowser(
             rows.Add((name, model?.Name ?? "unknown model", () => ShowView(full, folder)));
         }
 
-        rows.Add(("New view", " ", () => ShowModels(folder)));
+        if (views.CanCreate)
+        {
+            rows.Add(("New view", " ", () => ShowModels(folder)));
+        }
 
         ShowList($"Views: /{folder}", "Name", "Model", rows, null);
     }
@@ -69,7 +72,13 @@ internal sealed class UiViewBrowser(
 
     private void ShowView(string name, string folder)
     {
-        var list = new ListDialog(name, "OK", "Back") { "Edit", "Move/rename", "Delete" };
+        var list = new ListDialog(name, "OK", "Back") { views.CanWrite(name) ? "Edit" : "Open (read-only)" };
+
+        if (views.CanDelete(name))
+        {
+            list.Add("Move/rename");
+            list.Add("Delete");
+        }
 
         dialogs.Show(player, list, response =>
         {
@@ -96,8 +105,9 @@ internal sealed class UiViewBrowser(
 
     private void ShowMove(string name, string folder)
     {
+        var fallback = views.HasFallback(name) ? "\nAnother version of this view then appears under the old name." : string.Empty;
         var dialog = new InputDialog("Move/rename",
-            $"\"{name}\"\nNew name, such as \"main\" or \"shops/main\". Start with \"/\" for a path from the root; \"..\" goes up a folder.",
+            $"\"{name}\"\nNew name, such as \"main\" or \"shops/main\". Start with \"/\" for a path from the root; \"..\" goes up a folder.{fallback}",
             "Move", "Back");
 
         dialogs.Show(player, dialog, response =>
@@ -131,7 +141,10 @@ internal sealed class UiViewBrowser(
 
     private void ConfirmDelete(string name, string folder)
     {
-        dialogs.Show(player, new MessageDialog("Delete", $"Delete the view \"{name}\"? This cannot be undone.", "Delete", "Back"), response =>
+        var fallback = views.HasFallback(name) ? "\nAnother version of this view then appears again." : string.Empty;
+        var confirm = new MessageDialog("Delete", $"Delete the view \"{name}\"? This cannot be undone.{fallback}", "Delete", "Back");
+
+        dialogs.Show(player, confirm, response =>
         {
             if (response.Response != DialogResponse.LeftButton)
             {
@@ -212,7 +225,7 @@ internal sealed class UiViewBrowser(
                 return;
             }
 
-            if (views.Store.Read(name) != null)
+            if (views.ReadJson(name) != null)
             {
                 ShowError($"There already is a view \"{name}\".", () => ShowName(folder, model));
                 return;

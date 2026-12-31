@@ -1,16 +1,36 @@
 {
   "model": "SampSharp.Entities.SAMP.UI.Editor.ToolbarModel",
   "elements": [
-    {"type":"panel","rect":[0,0,480,58],"color":"#000000C8"},
-    {"type":"repeat","rect":[7,3,67,13],"component":"button","source":"{Elements}","count":7,"columns":7},
-    {"type":"repeat","rect":[107.5,19,67,13],"component":"button","source":"{File}","count":4,"columns":4},
-    {"type":"text","rect":[4,36,472,8],"text":"{Status}","height":8,"align":"Center"},
-    {"type":"text","rect":[4,47,472,8],"text":"{Help}","height":8,"align":"Center"}
+    {"type":"panel","rect":[0,0,480,47],"color":"#000000C8"},
+    {"type":"include","rect":[5,3,20,13],"component":"arrow","source":"{Previous}"},
+    {"type":"include","rect":[28,3,20,13],"component":"arrow","source":"{Next}"},
+    {"type":"text","rect":[50,6,108,8],"text":"{Selection}","height":8,"align":"Center"},
+    {"type":"repeat","rect":[162,3,61,13],"component":"action","source":"{Actions}","count":4,"columns":4},
+    {"type":"include","rect":[420,3,55,13],"component":"file","source":"{Delete}"},
+    {"type":"repeat","rect":[5,19,51,13],"component":"history","source":"{History}","count":2,"columns":2},
+    {"type":"text","rect":[108,22,250,8],"text":"{View}","height":8,"align":"Center"},
+    {"type":"repeat","rect":[362,19,58,13],"component":"file","source":"{File}","count":2,"columns":2},
+    {"type":"text","rect":[4,36,472,8],"color":"#A0A0A0","text":"{Help}","height":7,"align":"Center"}
   ],
   "components": {
-    "button": {
+    "arrow": {
       "elements": [
-        {"type":"button","rect":[0,0,64,13],"color":"{CaptionColor}","background":"{Background}","caption":"{Caption}","click":"Click","height":9}
+        {"type":"button","rect":[0,0,20,13],"color":"{CaptionColor}","background":"{Background}","caption":"{Caption}","click":"Click","height":9}
+      ]
+    },
+    "action": {
+      "elements": [
+        {"type":"button","rect":[0,0,58,13],"color":"{CaptionColor}","background":"{Background}","caption":"{Caption}","click":"Click","height":9}
+      ]
+    },
+    "history": {
+      "elements": [
+        {"type":"button","rect":[0,0,48,13],"color":"{CaptionColor}","background":"{Background}","caption":"{Caption}","click":"Click","height":9}
+      ]
+    },
+    "file": {
+      "elements": [
+        {"type":"button","rect":[0,0,55,13],"color":"{CaptionColor}","background":"{Background}","caption":"{Caption}","click":"Click","height":9}
       ]
     }
   }

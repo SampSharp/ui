@@ -162,7 +162,7 @@ public sealed class EditorSessionTests : IDisposable
     public void Edit_should_offer_the_click_methods_as_a_list()
     {
         Open();
-        ClickButton("Next");
+        ClickButton(">");
         ClickButton("Edit");
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row("on click"), null));
 
@@ -176,7 +176,7 @@ public sealed class EditorSessionTests : IDisposable
     public void Edit_should_show_the_properties_as_a_table_with_colors_in_their_color()
     {
         Open();
-        ClickButton("Next");
+        ClickButton(">");
         ClickButton("Edit");
 
         var table = _dialogs.Dialog.ShouldBeOfType<TablistDialog>();
@@ -195,7 +195,7 @@ public sealed class EditorSessionTests : IDisposable
     public void Edit_should_offer_the_fonts_as_a_list(int row, string expected)
     {
         Open();
-        ClickButton("Next");
+        ClickButton(">");
         ClickButton("Edit");
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row("font"), null));
 
@@ -596,7 +596,7 @@ public sealed class EditorSessionTests : IDisposable
     public void Mover_should_move_and_resize_with_buttons()
     {
         Open();
-        ClickButton("Next");
+        ClickButton(">");
         var before = EditorDocument.Load(File.ReadAllText(_path), new Model()).Elements[1].Rect!;
         ClickButton("Adjust");
         Session.Mode.ShouldBe(EditorMode.Mover);

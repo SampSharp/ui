@@ -43,6 +43,18 @@ public static class ServiceCollectionUiExtensions
     }
 
     /// <summary>
+    /// Adds the views which are embedded in an assembly, which can only be read. Views of stores which were added before
+    /// take precedence over them.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="assembly">The assembly. See <see cref="UiResourceViewStore" /> for how to embed the views.</param>
+    /// <returns>The service collection for chaining.</returns>
+    public static IServiceCollection AddUiViewResources(this IServiceCollection services, Assembly assembly)
+    {
+        return services.AddSingleton<IUiViewStore>(new UiResourceViewStore(assembly));
+    }
+
+    /// <summary>
     /// Looks for view models, marked with <see cref="UiModelAttribute" />, in an assembly other than the entry assembly.
     /// </summary>
     /// <param name="services">The service collection.</param>

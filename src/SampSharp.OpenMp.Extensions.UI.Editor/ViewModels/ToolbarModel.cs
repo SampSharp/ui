@@ -1,6 +1,13 @@
-using System.Numerics;
-
 namespace SampSharp.Entities.SAMP.UI.Editor;
 
-// The upper row of buttons works on the elements, the lower one on the file.
-internal sealed record ToolbarModel(IReadOnlyList<ButtonModel> Elements, IReadOnlyList<ButtonModel> File, string Status, string Help);
+// The buttons are grouped by what they work on: the selection, the elements, the history and the file.
+internal sealed record ToolbarModel(
+    ButtonModel Previous,
+    ButtonModel Next,
+    string Selection,
+    IReadOnlyList<ButtonModel> Actions,
+    ButtonModel Delete,
+    IReadOnlyList<ButtonModel> History,
+    string View,
+    IReadOnlyList<ButtonModel> File,
+    string Help);

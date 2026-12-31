@@ -83,9 +83,56 @@ public sealed class UiViewStoreTests : IDisposable
         Should.Throw<UiDocumentException>(() => Service().Show(_player, "missing", new Model()));
     }
 
+    [Fact]
+    public void Resource_store_should_read_the_embedded_views()
+    {
+        var store = new UiResourceViewStore(GetType().Assembly);
+
+        store.CanWrite.ShouldBeFalse();
+        store.GetNames().ShouldBe(["hud", "menus/main"]);
+        store.Read("menus/main")!.ShouldContain("embedded");
+        store.Read("other").ShouldBeNull();
+        Should.Throw<NotSupportedException>(() => store.Write("hud", "{}"));
+    }
+
+    [Fact]
+    public void Library_should_prefer_the_store_which_was_added_first()
+    {
+        var library = new UiViewLibrary([_store, new UiResourceViewStore(GetType().Assembly)]);
+
+        library.ModelNames().Keys.Order().ShouldBe(["hud", "menus/main"]);
+        library.CanWrite("menus/main").ShouldBeTrue();
+        library.CanDelete("menus/main").ShouldBeFalse();
+
+        library.Write("menus/main", "{}");
+
+        _store.Read("menus/main").ShouldBe("{}");
+        library.ReadJson("menus/main").ShouldBe("{}");
+        library.HasFallback("menus/main").ShouldBeTrue();
+
+        library.Delete("menus/main");
+
+        library.ReadJson("menus/main")!.ShouldContain("embedded");
+        Should.Throw<InvalidOperationException>(() => library.Delete("menus/main"));
+        Should.Throw<InvalidOperationException>(() => library.Move("menus/main", "other"));
+    }
+
+    [Fact]
+    public void Library_should_not_write_behind_a_read_only_store()
+    {
+        var library = new UiViewLibrary([new UiResourceViewStore(GetType().Assembly), _store]);
+
+        library.CanWrite("hud").ShouldBeFalse();
+        Should.Throw<InvalidOperationException>(() => library.Write("hud", "{}"));
+
+        library.CanCreate.ShouldBeTrue();
+        library.Write("new", "{}");
+        _store.Read("new").ShouldBe("{}");
+    }
+
     private UiService Service()
     {
-        return new UiService(_surface, new UiViewLibrary(_store));
+        return new UiService(_surface, new UiViewLibrary([_store]));
     }
 
     private void Write(string name, Type model, string text)

@@ -81,7 +81,7 @@ internal sealed partial class EditorSession
         {
             _ when name.Contains('$') => true,
             "fill" => false,
-            "background" => Element?.Type == "previewModel",
+            "background" => Element?.Type is "previewModel" or "progressBar",
             "color" => Element?.Type != "panel",
             _ => true
         };

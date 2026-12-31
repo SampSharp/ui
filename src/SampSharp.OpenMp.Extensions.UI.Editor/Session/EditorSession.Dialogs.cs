@@ -6,6 +6,7 @@ internal sealed partial class EditorSession
     // The other fonts are for sprites and models.
     private static readonly string[] _fonts = ["Normal", "Slim", "Pricedown", "Diploma"];
     private static readonly string[] _alignments = ["Left", "Center", "Right"];
+    private static readonly string[] _directions = ["Right", "Left", "Up", "Down"];
 
     private int _dialog;
 
@@ -152,7 +153,7 @@ internal sealed partial class EditorSession
             return "-";
         }
 
-        var isColor = EditorDocument.KindOf(name) is "color" or "background" or "fill" or "box" or "outlineColor";
+        var isColor = EditorDocument.KindOf(name) is "color" or "background" or "fill" or "borderColor" or "box" or "outlineColor";
 
         if (!isColor || value is not ['#', .. var digits] || digits.Length is not (6 or 8) || !digits.All(char.IsAsciiHexDigit))
         {
@@ -226,7 +227,7 @@ internal sealed partial class EditorSession
     {
         switch (EditorDocument.KindOf(property.Name))
         {
-            case "color" or "background" or "fill" or "box" or "outlineColor":
+            case "color" or "background" or "fill" or "borderColor" or "box" or "outlineColor":
                 ShowColorPicker(property);
                 return;
             case "sprite" or "model":
@@ -243,6 +244,9 @@ internal sealed partial class EditorSession
                 return;
             case "align":
                 ShowOptions(property, "Default", _alignments);
+                return;
+            case "direction":
+                ShowOptions(property, "Default", _directions);
                 return;
             case "proportional":
                 ShowOptions(property, "Default", ["true", "false"]);

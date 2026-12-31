@@ -61,23 +61,47 @@ public sealed class UiViewBuilder<TModel> where TModel : class
     }
 
     /// <summary>
-    /// Adds a bar which is filled from the left for the specified fraction between 0 and 1.
+    /// Adds a bar which is filled for the specified fraction between 0 and 1. Without a background the part which is not
+    /// filled has a dimmed version of the color of the bar.
     /// </summary>
     public UiViewBuilder<TModel> ProgressBar(UiValue<TModel, UiRect> rect, Func<TModel, float> fraction, UiValue<TModel, Color> fill,
-        Color background, Func<TModel, bool>? visible = null)
+        Color? background = null, Func<TModel, bool>? visible = null, UiProgressBarStyle? style = null)
     {
         ArgumentNullException.ThrowIfNull(fraction);
+        style ??= new UiProgressBarStyle();
 
-        return Add(2, (model, frame) =>
+        return Add(3, (model, frame) =>
         {
             var isVisible = visible?.Invoke(model) ?? true;
             var value = fraction(model);
             value = float.IsNaN(value) ? 0 : float.Clamp(value, 0, 1);
 
             var at = frame.Place(rect.Get(model));
-            frame.Primitives[0] = UiPrimitive.Rectangle(at, background, isVisible);
-            frame.Primitives[1] = UiPrimitive.Rectangle(at with { Width = at.Width * value }, fill.Get(model), isVisible);
+            var color = fill.Get(model);
+            var border = style.Border;
+            var inner = new UiRect(at.X + border.X, at.Y + border.Y, at.Width - 2 * border.X, at.Height - 2 * border.Y);
+            var bordered = border.X > 0 || border.Y > 0;
+
+            // The border lies below the bar as one rectangle, so it also shows through a transparent background.
+            frame.Primitives[0] = UiPrimitive.Rectangle(at, style.BorderColor ?? new Color(0, 0, 0, (int)color.A), isVisible && bordered);
+            frame.Primitives[1] = UiPrimitive.Rectangle(inner,
+                background ?? new Color((int)color.R, color.G, color.B, Math.Min(0x66, color.A / 2)), isVisible);
+            frame.Primitives[2] = UiPrimitive.Rectangle(Filled(inner, value, style.Direction), color, isVisible);
         });
+    }
+
+    private static UiRect Filled(UiRect rect, float fraction, UiProgressDirection direction)
+    {
+        var width = rect.Width * fraction;
+        var height = rect.Height * fraction;
+
+        return direction switch
+        {
+            UiProgressDirection.Left => rect with { X = rect.X + rect.Width - width, Width = width },
+            UiProgressDirection.Up => rect with { Y = rect.Y + rect.Height - height, Height = height },
+            UiProgressDirection.Down => rect with { Height = height },
+            _ => rect with { Width = width }
+        };
     }
 
     /// <summary>

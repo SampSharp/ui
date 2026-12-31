@@ -2,10 +2,16 @@ namespace SampSharp.Entities.SAMP.UI;
 
 /// <summary>
 /// Where the view files are kept. A view has a name such as <c>"shops/main"</c>, in which <c>/</c> separates folders.
-/// Register an implementation to keep views elsewhere than in files, such as in a database.
+/// Register an implementation to keep views elsewhere than in files, such as in a database. Several stores can be
+/// registered; a view is read from the first one which has it.
 /// </summary>
 public interface IUiViewStore
 {
+    /// <summary>
+    /// Gets a value indicating whether views can be written to and removed from this store.
+    /// </summary>
+    bool CanWrite => true;
+
     /// <summary>
     /// Gets the names of all views.
     /// </summary>

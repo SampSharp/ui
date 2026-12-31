@@ -64,7 +64,7 @@ public sealed partial class UiModelTests
         entities.Setup(x => x.GetComponents<Bar>()).Returns([component]);
         entities.Setup(x => x.GetComponent<Player>(It.IsAny<EntityId>())).Returns(_player);
 
-        var library = new UiViewLibrary(store.Object);
+        var library = new UiViewLibrary([store.Object]);
         var models = new UiModels(new EmptyServices(), [new UiModelAssembly(typeof(Bar).Assembly)]);
         var views = new UiComponentViews(new UiService(_surface, library), library, models, entities.Object);
 
