@@ -112,7 +112,7 @@ internal static class UiBindings<TModel> where TModel : class
         };
     }
 
-    private static PropertyInfo Property(string name)
+    public static PropertyInfo Property(string name)
     {
         var property = typeof(TModel).GetProperty(name, BindingFlags.Public | BindingFlags.Instance);
 

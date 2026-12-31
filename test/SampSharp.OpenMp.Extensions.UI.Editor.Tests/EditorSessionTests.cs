@@ -204,6 +204,47 @@ public sealed class EditorSessionTests : IDisposable
     }
 
     [Fact]
+    public void Save_should_keep_the_components()
+    {
+        File.WriteAllText(_path, """
+            {
+              "elements": [ { "type": "include", "rect": [10, 10, 50, 10], "component": "row" } ],
+              "components": { "row": { "elements": [ { "type": "panel", "rect": [0, 0, 5, 5], "color": "#000000" } ] } }
+            }
+            """);
+        Open();
+        ClickButton("Delete");
+        _dialogs.Respond(new MessageDialogResponse(DialogResponse.LeftButton));
+        ClickButton("Undo");
+
+        Save();
+
+        var document = UiDocument.Parse(File.ReadAllText(_path));
+        document.Elements[0].Component.ShouldBe("row");
+        document.Components!["row"].Elements[0].Color.ShouldBe("#000000");
+    }
+
+    [Fact]
+    public void Open_should_make_every_cell_of_a_list_select_it()
+    {
+        File.WriteAllText(_path, """
+            {
+              "elements": [
+                { "type": "panel", "rect": [0, 0, 300, 300], "color": "#000000" },
+                { "type": "repeat", "rect": [10, 10, 50, 20], "component": "row", "source": "{Items}", "count": 5, "columns": 2 }
+              ],
+              "components": { "row": { "elements": [ { "type": "panel", "rect": [0, 0, 40, 15], "color": "#000000" } ] } }
+            }
+            """);
+
+        Open();
+
+        // Two columns and three rows.
+        _surface.Handles.Any(x => !x.Destroyed && x.Applied[^1].Selectable && x.Applied[^1].TextSize == new System.Numerics.Vector2(100, 60))
+            .ShouldBeTrue();
+    }
+
+    [Fact]
     public void Close_should_ask_before_discarding_changes()
     {
         Open();
@@ -487,6 +528,8 @@ public sealed class EditorSessionTests : IDisposable
     public sealed class Model
     {
         public float Health { get; } = 50;
+
+        public IReadOnlyList<Model> Items => [this];
 
         public void Go()
         {

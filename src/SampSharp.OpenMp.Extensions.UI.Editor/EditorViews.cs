@@ -30,7 +30,12 @@ internal sealed record MarkerModel(UiRect Cell);
 
 internal sealed record ToolbarModel(IReadOnlyList<ButtonModel> Buttons, string Status, string Help);
 
-internal sealed record CursorModel(IReadOnlyList<AreaModel> Areas, OutlineModel Selection, ToolbarModel Toolbar, float ToolbarTop);
+internal sealed record CursorModel(
+    IReadOnlyList<AreaModel> Areas,
+    OutlineModel Selection,
+    OutlineModel Cell,
+    ToolbarModel Toolbar,
+    float ToolbarTop);
 
 internal sealed record ColorPickerModel(
     string Title,
@@ -51,7 +56,7 @@ internal sealed record RotatorModel(IReadOnlyList<RotatorRowModel> Rows, IReadOn
 
 internal sealed record MoverPanelModel(string Values, string Title, IReadOnlyList<ButtonModel> Buttons);
 
-internal sealed record MoverModel(OutlineModel Selection, MoverPanelModel Panel, Vector2 PanelPosition);
+internal sealed record MoverModel(OutlineModel Selection, OutlineModel Cell, MoverPanelModel Panel, Vector2 PanelPosition);
 
 internal sealed record PanelModel<T>(T Content, Vector2 Position) where T : class;
 
@@ -136,6 +141,7 @@ internal static class EditorViews
     private static readonly Dictionary<int, UiView<CursorModel>> _cursors = [];
 
     public static UiView<MoverModel> Mover { get; } = UiView.Create<MoverModel>(ui => ui
+        .Include(_outline, x => x.Cell)
         .Include(_outline, x => x.Selection)
         .Include(_moverPanel, x => x.Panel, ui.Bind(x => x.PanelPosition)));
 
@@ -149,6 +155,7 @@ internal static class EditorViews
         {
             view = UiView.Create<CursorModel>(ui => ui
                 .Repeat(areas, _area, x => x.Areas)
+                .Include(_outline, x => x.Cell)
                 .Include(_outline, x => x.Selection)
                 .Include(_toolbar, x => x.Toolbar, ui.Bind(x => new Vector2(80, x.ToolbarTop))));
             _cursors[areas] = view;

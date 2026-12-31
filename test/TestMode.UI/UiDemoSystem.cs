@@ -83,10 +83,43 @@ public class UiDemoSystem : ISystem
         }
     }
 
-    // The source file, so saved changes end up in the project.
-    private static string HudPath([CallerFilePath] string source = "")
+    // A view with a list of components.
+    [PlayerCommand("uishop")]
+    public void Shop(Player player, IUiService uiService)
     {
-        return Path.Combine(Path.GetDirectoryName(source)!, "hud.ui.json");
+        try
+        {
+            uiService.Show(player, UiView.Parse<ShopModel>(File.ReadAllText(SourcePath("shop.ui.json"))), new ShopModel());
+            player.SelectTextDraw(Color.Yellow);
+        }
+        catch (Exception e) when (e is UiDocumentException or IOException)
+        {
+            player.SendClientMessage(Color.Red, e.Message);
+        }
+    }
+
+    [PlayerCommand("uieditshop")]
+    public void EditShop(Player player, IUiEditorService editor)
+    {
+        try
+        {
+            editor.Open(player, SourcePath("shop.ui.json"), new ShopModel { Bought = 2 });
+        }
+        catch (Exception e) when (e is UiDocumentException or IOException)
+        {
+            player.SendClientMessage(Color.Red, e.Message);
+        }
+    }
+
+    // The source files, so saved changes end up in the project.
+    private static string HudPath()
+    {
+        return SourcePath("hud.ui.json");
+    }
+
+    private static string SourcePath(string file, [CallerFilePath] string source = "")
+    {
+        return Path.Combine(Path.GetDirectoryName(source)!, file);
     }
 
     [Timer(500)]

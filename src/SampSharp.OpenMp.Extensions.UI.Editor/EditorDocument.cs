@@ -88,6 +88,21 @@ internal sealed class EditorDocument
             : default;
     }
 
+    // All the space which the element takes: for a list that of all its items, for which its rectangle is the first one.
+    public UiRect BoundsOf(UiDocumentElement element)
+    {
+        var rect = RectOf(element);
+
+        if (element is not { Type: "repeat", Count: { } count })
+        {
+            return rect;
+        }
+
+        var columns = Math.Clamp(element.Columns ?? 1, 1, count);
+        var rows = (count + columns - 1) / columns;
+        return rect with { Width = rect.Width * columns, Height = rect.Height * rows };
+    }
+
     // The same methods as the document loader accepts.
     private static List<string> FindClickMethods(Type model)
     {
@@ -210,6 +225,10 @@ internal sealed class EditorDocument
                 case "vehicleColors":
                     element.VehicleColors = text?.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(x => (int)Number(x)).ToArray();
                     break;
+                case "component": element.Component = text; break;
+                case "source": element.Source = text; break;
+                case "count": element.Count = text == null ? null : (int)Number(text); break;
+                case "columns": element.Columns = text == null ? null : (int)Number(text); break;
                 default: throw new UiDocumentException($"Unknown property \"{name}\".");
             }
         });
@@ -270,6 +289,12 @@ internal sealed class EditorDocument
                 ("shadow", Text(element.Shadow)), ("letterWidth", Text(element.LetterWidth)), ("outlineColor", element.OutlineColor),
                 ("proportional", proportional)
             ],
+            "include" => [("component", element.Component), ("source", element.Source)],
+            "repeat" =>
+            [
+                ("component", element.Component), ("source", element.Source), ("count", Text(element.Count)),
+                ("columns", Text(element.Columns))
+            ],
             _ => []
         };
 
@@ -292,9 +317,34 @@ internal sealed class EditorDocument
         }
 
         result.Append("  \"elements\": [");
-        result.AppendJoin(',', document.Elements.Select(x => "\n    " + JsonSerializer.Serialize(x, _options)));
-        return result.Append("\n  ]\n}\n").ToString();
+        AppendElements(result, document.Elements, "    ");
+        result.Append("\n  ]");
+
+        if (document.Components is { Count: > 0 } components)
+        {
+            result.Append(",\n  \"components\": {");
+            var separator = string.Empty;
+
+            foreach (var (name, component) in components)
+            {
+                result.Append(separator).Append("\n    ").Append(JsonSerializer.Serialize(name, _options)).Append(": {\n      \"elements\": [");
+                AppendElements(result, component.Elements, "        ");
+                result.Append("\n      ]\n    }");
+                separator = ",";
+            }
+
+            result.Append("\n  }");
+        }
+
+        return result.Append("\n}\n").ToString();
     }
+
+    private static void AppendElements(StringBuilder result, List<UiDocumentElement> elements, string indent)
+    {
+        result.AppendJoin(',', elements.Select(x => "\n" + indent + JsonSerializer.Serialize(x, _options)));
+    }
+
+    public IReadOnlyList<string> ComponentNames => [.. _document.Components?.Keys ?? Enumerable.Empty<string>()];
 
     public void MarkSaved()
     {

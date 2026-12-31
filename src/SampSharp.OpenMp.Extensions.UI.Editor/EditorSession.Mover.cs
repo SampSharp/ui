@@ -26,7 +26,7 @@ internal sealed partial class EditorSession
 
     private (UiPrimitive[], UiContent) BuildMover()
     {
-        var selected = Element == null ? default : RectOf(Element);
+        var selected = Element == null ? default : BoundsOf(Element);
         const float top = 140;
 
         // The panel moves to the other side when the element gets under it, unless that side covers as much of it.
@@ -62,7 +62,7 @@ internal sealed partial class EditorSession
 
         var panel = new MoverPanelModel(Element?.Rect == null ? string.Empty : string.Join(' ', Element.Rect),
             _resizing ? "Size: left/right width, up/down height" : "Position", buttons);
-        var model = new MoverModel(new OutlineModel(selected, Color.Red, Element != null), panel, new Vector2(_moverLeft, top));
+        var model = new MoverModel(new OutlineModel(selected, Color.Red, Element != null), CellOutline(), panel, new Vector2(_moverLeft, top));
 
         return (_document.Preview, UiContent.Of(EditorViews.Mover, model));
 

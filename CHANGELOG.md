@@ -9,3 +9,4 @@ First version.
 - Views can be loaded from `*.ui.json` files.
 - First version of the in-game editor.
 - Views can contain other views: components, lists and content which is chosen while running. The editor is built with them.
+- View files can have components, shown once or for each item of a list.

@@ -19,6 +19,9 @@ internal sealed class UiDocument
 
     public List<UiDocumentElement> Elements { get; set; } = [];
 
+    // Parts which elements of the type "include" and "repeat" show, by name.
+    public Dictionary<string, UiDocumentComponent>? Components { get; set; }
+
     public static UiDocument Parse(string json)
     {
         try
@@ -30,6 +33,12 @@ internal sealed class UiDocument
             throw new UiDocumentException($"The view file is not valid: {e.Message}", e);
         }
     }
+}
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+internal sealed class UiDocumentComponent
+{
+    public List<UiDocumentElement> Elements { get; set; } = [];
 }
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -60,4 +69,8 @@ internal sealed class UiDocumentElement
     public float? LetterWidth { get; set; }
     public string? OutlineColor { get; set; }
     public bool? Proportional { get; set; }
+    public string? Component { get; set; }
+    public string? Source { get; set; }
+    public int? Count { get; set; }
+    public int? Columns { get; set; }
 }

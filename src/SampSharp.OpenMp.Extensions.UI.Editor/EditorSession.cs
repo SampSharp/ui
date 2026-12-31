@@ -197,7 +197,7 @@ internal sealed partial class EditorSession
             return;
         }
 
-        var (left, top, width, height) = RectOf(Element);
+        var (left, top, width, height) = _document.RectOf(Element);
         float[] values = resize
             ? [left, top, float.Clamp(width + x, 1, ScreenWidth), float.Clamp(height + y, 1, ScreenHeight)]
             : [float.Clamp(left + x, 0, ScreenWidth - 1), float.Clamp(top + y, 0, ScreenHeight - 1), width, height];

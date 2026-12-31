@@ -75,6 +75,24 @@ the file is loaded.
 In code, `UiTextStyle.BoxColor` puts a box behind a text; in a view file this is `"box":"#00000080"`. The box is as high as
 the lines of the text, which follows the letter height (`height`) rather than the height of the rectangle.
 
+A view file can have `components`, which elements of the type `include` or `repeat` show:
+
+```json
+{
+  "elements": [
+    {"type":"repeat","rect":[230,144,88,24],"component":"item","source":"{Items}","count":6,"columns":2}
+  ],
+  "components": {
+    "item": {"elements": [ {"type":"button","rect":[0,0,82,18],"background":"#1B5E20","caption":"{Name}","click":"Buy"} ]}
+  }
+}
+```
+
+- The elements of a component bind to the model in `source`, and have coordinates relative to the position of `rect`.
+- `include` shows one component; without `source` it uses the model of the view.
+- `repeat` shows one for each item of the list in `source`, at most `count` of them, in a grid of `columns` wide. The
+  width and height of `rect` are the size of a cell. Replace the list or call `Refresh` after changing its items.
+
 Each of the four values of `rect` is a number, or a binding to a numeric property such as `[10,20,"{BarWidth}",12]`.
 
 Texts and buttons also take these optional values:

@@ -119,6 +119,9 @@ internal sealed partial class EditorSession
             case "visible":
                 ShowOptions(property, "Always", _document.VisibleBindings);
                 return;
+            case "component":
+                ShowOptions(property, "None", _document.ComponentNames);
+                return;
         }
 
         ShowPropertyInput(property);

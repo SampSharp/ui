@@ -1,23 +1,32 @@
 using System.Globalization;
 using System.Numerics;
+using System.Reflection;
 
 namespace SampSharp.Entities.SAMP.UI;
 
 // Builds a view from a document, using the same builder as handwritten views.
 internal static class UiDocumentLoader<TModel> where TModel : class
 {
+    private const int MaxCount = 256;
+
     private static readonly Type[] _numbers =
         [typeof(float), typeof(double), typeof(int), typeof(long), typeof(short), typeof(byte), typeof(uint), typeof(decimal)];
 
     public static UiView<TModel> Load(UiDocument document)
     {
+        return Load(document, document.Elements, []);
+    }
+
+    // The components which contain these elements, to refuse one which contains itself.
+    private static UiView<TModel> Load(UiDocument document, List<UiDocumentElement> elements, IReadOnlyList<string> containers)
+    {
         return UiView.Create<TModel>(ui =>
         {
-            for (var i = 0; i < document.Elements.Count; i++)
+            for (var i = 0; i < elements.Count; i++)
             {
                 try
                 {
-                    Add(ui, document.Elements[i]);
+                    Add(ui, document, elements[i], containers);
                 }
                 catch (UiDocumentException e)
                 {
@@ -37,7 +46,7 @@ internal static class UiDocumentLoader<TModel> where TModel : class
         return UiBindings<TModel>.Value(number.Binding, Convert.ToSingle, _numbers);
     }
 
-    private static void Add(UiViewBuilder<TModel> ui, UiDocumentElement element)
+    private static void Add(UiViewBuilder<TModel> ui, UiDocument document, UiDocumentElement element, IReadOnlyList<string> containers)
     {
         if (element.Rect is not [var x, var y, var width, var height])
         {
@@ -85,9 +94,117 @@ internal static class UiDocumentLoader<TModel> where TModel : class
                 ui.PreviewModel(rect, ModelValue(Required(element.Model, "model")), Preview(element),
                     element.Color == null ? default(UiValue<TModel, Color>?) : ColorValue(element.Color), visible);
                 break;
+            case "include" or "repeat":
+                AddComponent(ui, document, element, rect, visible, containers);
+                break;
             default:
                 throw new UiDocumentException($"Unknown type \"{element.Type}\".");
         }
+    }
+
+    private static void AddComponent(UiViewBuilder<TModel> ui, UiDocument document, UiDocumentElement element,
+        UiValue<TModel, UiRect> rect, Func<TModel, bool>? visible, IReadOnlyList<string> containers)
+    {
+        var name = Required(element.Component, "component");
+
+        if (document.Components == null || !document.Components.TryGetValue(name, out var component))
+        {
+            throw new UiDocumentException($"There is no component \"{name}\".");
+        }
+
+        if (containers.Contains(name))
+        {
+            throw new UiDocumentException($"Component \"{name}\" contains itself.");
+        }
+
+        var repeat = element.Type == "repeat";
+        var source = repeat || element.Source != null ? UiBindings<TModel>.Property(Braced(Required(element.Source, "source"))) : null;
+        var type = source?.PropertyType ?? typeof(TModel);
+
+        if (repeat)
+        {
+            type = new[] { type }.Concat(type.GetInterfaces())
+                       .FirstOrDefault(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IReadOnlyList<>))
+                       ?.GetGenericArguments()[0]
+                   ?? throw new UiDocumentException($"\"{element.Source}\" is not a list.");
+        }
+
+        if (type.IsValueType || type == typeof(string))
+        {
+            throw new UiDocumentException($"A component cannot show a {type.Name}.");
+        }
+
+        var method = typeof(UiDocumentLoader<TModel>)
+            .GetMethod(repeat ? nameof(Repeat) : nameof(Include), BindingFlags.NonPublic | BindingFlags.Static)!
+            .MakeGenericMethod(type);
+
+        method.Invoke(null, BindingFlags.DoNotWrapExceptions, null,
+            [ui, document, element, component, rect, visible, source, containers.Append(name).ToArray()], null);
+    }
+
+    private static void Include<TChild>(UiViewBuilder<TModel> ui, UiDocument document, UiDocumentElement element,
+        UiDocumentComponent component, UiValue<TModel, UiRect> rect, Func<TModel, bool>? visible, PropertyInfo? source,
+        IReadOnlyList<string> containers) where TChild : class
+    {
+        var view = Component<TChild>(document, element, component, containers);
+
+        ui.Include(view, model => (TChild?)(source == null ? model : source.GetValue(model)),
+            ui.Bind(model => Origin(rect.Get(model))), visible);
+    }
+
+    // The rectangle is that of the first item; the others follow it in a grid.
+    private static void Repeat<TChild>(UiViewBuilder<TModel> ui, UiDocument document, UiDocumentElement element,
+        UiDocumentComponent component, UiValue<TModel, UiRect> rect, Func<TModel, bool>? visible, PropertyInfo source,
+        IReadOnlyList<string> containers) where TChild : class
+    {
+        var count = element.Count ?? throw new UiDocumentException("\"count\" is required.");
+        var columns = element.Columns ?? 1;
+
+        if (count is < 1 or > MaxCount || columns < 1)
+        {
+            throw new UiDocumentException($"\"count\" must be 1 to {MaxCount} and \"columns\" at least 1.");
+        }
+
+        var view = Component<TChild>(document, element, component, containers);
+
+        for (var i = 0; i < count; i++)
+        {
+            var index = i;
+
+            ui.Include(view,
+                model => source.GetValue(model) is IReadOnlyList<TChild> items && index < items.Count ? items[index] : null,
+                ui.Bind(model =>
+                {
+                    var cell = rect.Get(model);
+                    return Origin(cell) + new Vector2(index % columns * cell.Width, index / columns * cell.Height);
+                }), visible);
+        }
+    }
+
+    private static UiView<TChild> Component<TChild>(UiDocument document, UiDocumentElement element, UiDocumentComponent component,
+        IReadOnlyList<string> containers) where TChild : class
+    {
+        try
+        {
+            return UiDocumentLoader<TChild>.Load(document, component.Elements, containers);
+        }
+        catch (UiDocumentException e)
+        {
+            throw new UiDocumentException($"Component \"{element.Component}\": {e.Message}", e);
+        }
+    }
+
+    private static Vector2 Origin(UiRect rect)
+    {
+        return new Vector2(rect.X, rect.Y);
+    }
+
+    // The name in a binding such as "{Items}".
+    private static string Braced(string expression)
+    {
+        return expression is ['{', .. var name, '}'] && name.Length > 0
+            ? name
+            : throw new UiDocumentException($"Expected a binding such as \"{{Name}}\" instead of \"{expression}\".");
     }
 
     // A model ID such as "411", or a binding such as "{Vehicle}".

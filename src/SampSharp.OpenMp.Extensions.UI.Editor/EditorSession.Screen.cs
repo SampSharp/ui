@@ -22,10 +22,10 @@ internal sealed partial class EditorSession
     private (UiPrimitive[], UiContent) BuildCursor()
     {
         var preview = _document.Preview;
-        var selected = Element == null ? default : RectOf(Element);
+        var selected = Element == null ? default : BoundsOf(Element);
 
         var available = Math.Max(0, MaxTextDraws - EditorViews.ChromeTextDraws - preview.Length);
-        var areas = ClickRegions.Create([.. _document.Elements.Select(RectOf)])
+        var areas = ClickRegions.Create([.. _document.Elements.Select(BoundsOf)])
             .Take(available)
             .Select(x => new AreaModel(x.Rect, new Color(255, 255, 255, x.Index == _selected ? 40 : 10), () => Select(x.Index)))
             .ToList();
@@ -38,7 +38,7 @@ internal sealed partial class EditorSession
         // Out of the way of the selected element.
         var top = selected.Y + selected.Height > 374 ? 8 : 384;
 
-        return (preview, UiContent.Of(EditorViews.Cursor(capacity), new CursorModel(areas, outline, Toolbar(selected), top)));
+        return (preview, UiContent.Of(EditorViews.Cursor(capacity), new CursorModel(areas, outline, CellOutline(), Toolbar(Element == null ? default : _document.RectOf(Element)), top)));
     }
 
     private ToolbarModel Toolbar(UiRect selected)
@@ -98,12 +98,19 @@ internal sealed partial class EditorSession
     // The position of a panel, on the other side of the screen than the selected element.
     private Vector2 PanelPosition(float left, float right, float top)
     {
-        var element = Element == null ? default : RectOf(Element);
+        var element = Element == null ? default : BoundsOf(Element);
         return new Vector2(element.X + element.Width / 2 < ScreenWidth / 2 ? right : left, top);
     }
 
-    private UiRect RectOf(UiDocumentElement element)
+    private UiRect BoundsOf(UiDocumentElement element)
     {
-        return _document.RectOf(element);
+        return _document.BoundsOf(element);
+    }
+
+    // The first item of a selected list, which is what its position and size are about.
+    private OutlineModel CellOutline()
+    {
+        var cell = Element?.Type == "repeat" ? _document.RectOf(Element) : default;
+        return new OutlineModel(cell, new Color(255, 255, 255, 160), cell != default);
     }
 }
