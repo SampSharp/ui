@@ -38,7 +38,32 @@ public class UiDocumentComponentTests
         _surface.Handles[6].Applied[0].Position.ShouldBe(new Vector2(6, 8));
     }
 
+    [Fact]
+    public void Parse_should_fill_in_the_parameters_of_each_use()
+    {
+        var service = new UiService(_surface);
+        service.Show(_player, UiView.Parse<Model>("""
+            {
+              "elements": [
+                { "type": "include", "rect": [0, 0, 50, 10], "component": "label" },
+                { "type": "include", "rect": [0, 20, 50, 10], "component": "label", "parameters": { "text": "{Name}", "color": "#FF0000" }, "source": "{First}" }
+              ],
+              "components": {
+                "label": {
+                  "parameters": { "text": "Default", "color": "#00FF00" },
+                  "elements": [ { "type": "text", "rect": [0, 0, 50, 10], "text": "> {$text}", "color": "{$color}" } ]
+                }
+              }
+            }
+            """), new Model());
+
+        _surface.Handles.Select(x => x.Applied[^1].Text).ShouldBe(["> Default", "> a"]);
+    }
+
     [Theory]
+    [InlineData("\"component\": \"row\", \"source\": \"{First}\"",
+        "\"component\": \"row\", \"source\": \"{First}\", \"parameters\": { \"size\": \"1\" }", "no parameter")]
+    [InlineData("\"caption\": \"{Name}\"", "\"caption\": \"{$title}\"", "no parameter")]
     [InlineData("\"source\": \"{Rows}\"", "\"source\": \"{Title}\"", "not a list")]
     [InlineData("\"component\": \"row\", \"source\": \"{First}\"", "\"component\": \"column\"", "no component")]
     [InlineData("\"caption\": \"{Name}\"", "\"caption\": \"{Title}\"", "no public property")]

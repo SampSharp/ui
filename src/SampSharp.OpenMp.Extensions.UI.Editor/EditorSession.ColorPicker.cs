@@ -87,8 +87,10 @@ internal sealed partial class EditorSession
 
     private bool IsOptionalColor(string name)
     {
+        // Without a value a parameter has its default.
         return name switch
         {
+            _ when name.Contains('$') => true,
             "fill" => false,
             "background" => Element?.Type == "previewModel",
             "color" => Element?.Type != "panel",

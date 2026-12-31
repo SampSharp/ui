@@ -93,6 +93,25 @@ A view file can have `components`, which elements of the type `include` or `repe
 - `repeat` shows one for each item of the list in `source`, at most `count` of them, in a grid of `columns` wide. The
   width and height of `rect` are the size of a cell. Replace the list or call `Refresh` after changing its items.
 
+A component can have parameters, with defaults. Its elements use them as `{$name}` in texts, colours, sprites, models and
+click methods, and each `include` or `repeat` element gives the values which differ:
+
+```json
+{
+  "elements": [
+    {"type":"include","rect":[10,10,60,16],"component":"button","parameters":{"caption":"Cancel"}}
+  ],
+  "components": {
+    "button": {
+      "parameters": {"caption":"OK"},
+      "elements": [ {"type":"button","rect":[0,0,60,16],"caption":"{$caption}","click":"Close"} ]
+    }
+  }
+}
+```
+
+A binding in a parameter refers to the model of the component.
+
 Each of the four values of `rect` is a number, or a binding to a numeric property such as `[10,20,"{BarWidth}",12]`.
 
 Texts and buttons also take these optional values:

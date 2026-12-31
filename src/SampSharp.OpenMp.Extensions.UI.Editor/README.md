@@ -25,7 +25,8 @@ The sample model provides the values which are shown while editing.
 | Adjust (frozen) | Movement keys move the selection, with walk they resize it, with sprint in steps of 10, with crouch in steps of 0.1. Enter returns to the cursor |
 
 `Edit` changes texts, colours, bindings and the exact position, and for an `include` or `repeat` element opens its
-component with `Edit component`; `Back` returns. `Edit`, `Make component` moves another element into a new component, shown once or for each item of a list. `Add` and `Delete` add and remove elements, also of the components in the file, `Copy` duplicates the selected one 10 to the right and down, `Undo` and `Redo` step through the changes of the session, `Save` writes, after a confirmation, the
+component with `Edit component`; `Back` returns. `Edit`, `Make component` moves another element into a new component, shown once or for each item of a list. In a component `Edit`, `Use parameter`
+turns a value into a parameter, which each use can then change. `Add` and `Delete` add and remove elements, also of the components in the file, `Copy` duplicates the selected one 10 to the right and down, `Undo` and `Redo` step through the changes of the session, `Save` writes, after a confirmation, the
 file. The editor works in the `Development` environment only, unless `AllowOutsideDevelopment` is set. Comments in the file
 are not preserved.
 

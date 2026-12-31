@@ -8,6 +8,7 @@ internal sealed partial class EditorSession
     {
         return property switch
         {
+            _ when property.Split('$') is [_, var parameter] => $"${parameter}",
             "rect" when Element?.Type == "repeat" => "position and size of the first item",
             "rect" => "position and size",
             "source" => "shown property",

@@ -46,6 +46,9 @@ internal sealed class UiDocument
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed class UiDocumentComponent
 {
+    // The parameters of the component, with the values which are used when an element gives none.
+    public Dictionary<string, string>? Parameters { get; set; }
+
     public List<UiDocumentElement> Elements { get; set; } = [];
 }
 
@@ -81,4 +84,10 @@ internal sealed class UiDocumentElement
     public string? Source { get; set; }
     public int? Count { get; set; }
     public int? Columns { get; set; }
+    public Dictionary<string, string>? Parameters { get; set; }
+
+    public UiDocumentElement Copy()
+    {
+        return (UiDocumentElement)MemberwiseClone();
+    }
 }

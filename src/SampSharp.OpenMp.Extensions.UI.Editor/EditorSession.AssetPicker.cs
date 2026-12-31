@@ -30,7 +30,7 @@ internal sealed partial class EditorSession
 
     private void ShowSearch((string Name, string? Value) property)
     {
-        var hint = property.Name == "sprite"
+        var hint = EditorDocument.KindOf(property.Name) == "sprite"
             ? "For example \"LD_CARD\" or \"radar\"."
             : "For example \"infernus\", \"vehicle\", \"weapon\", \"skin\" or \"41\".";
 
@@ -44,7 +44,7 @@ internal sealed partial class EditorSession
             }
 
             var term = response.InputText?.Trim() ?? string.Empty;
-            var catalog = property.Name == "sprite" ? SpriteCatalog.All : ModelCatalog.All;
+            var catalog = EditorDocument.KindOf(property.Name) == "sprite" ? SpriteCatalog.All : ModelCatalog.All;
             var matches = catalog.Where(x => x.Name.Contains(term, StringComparison.OrdinalIgnoreCase)).ToArray();
 
             if (matches.Length == 0)
@@ -76,7 +76,7 @@ internal sealed partial class EditorSession
             var value = index < _matches.Length ? _matches[index].Value : null;
 
             marked = value != null && value == _pickedColor ? rect : marked;
-            return new CellModel(rect, value, property.Name == "sprite", value == null ? null : () => PickColor(value));
+            return new CellModel(rect, value, EditorDocument.KindOf(property.Name) == "sprite", value == null ? null : () => PickColor(value));
         }).ToList();
 
         const float top = 216;

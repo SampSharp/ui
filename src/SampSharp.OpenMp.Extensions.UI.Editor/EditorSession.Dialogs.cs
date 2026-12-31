@@ -80,7 +80,8 @@ internal sealed partial class EditorSession
             return;
         }
 
-        var properties = EditorDocument.Properties(Element);
+        IReadOnlyList<(string Name, string? Value)> properties =
+            [.. EditorDocument.Properties(Element), .. _document.ParametersOf(Element)];
         var list = new ListDialog($"Edit {Element.Type}", "Edit", "Back");
 
         foreach (var (name, value) in properties)
@@ -90,12 +91,20 @@ internal sealed partial class EditorSession
 
         var hasComponent = Element.Type is "include" or "repeat";
         list.Add(hasComponent ? "Edit component" : "Make component");
+        if (_document.Scope.Component != null)
+        {
+            list.Add("Use parameter");
+        }
 
         ShowList(list, index =>
         {
             if (index < properties.Count)
             {
                 ShowProperty(properties[index]);
+            }
+            else if (index > properties.Count)
+            {
+                ShowParameterProperties();
             }
             else if (hasComponent)
             {
@@ -106,6 +115,43 @@ internal sealed partial class EditorSession
                 ShowComponentName();
             }
         });
+    }
+
+    private void ShowParameterProperties()
+    {
+        var candidates = EditorDocument.ParameterCandidates(Element!);
+        if (candidates.Count == 0)
+        {
+            ShowError("Give a property a value first.");
+            return;
+        }
+
+        var list = new ListDialog("Use parameter", "OK", "Back");
+        foreach (var (name, value) in candidates)
+        {
+            list.Add($"{Caption(name)}: {value}");
+        }
+
+        ShowList(list, index => ShowParameterName(candidates[index].Name));
+    }
+
+    private void ShowParameterName(string property)
+    {
+        var dialog = new InputDialog("Use parameter", "Name of the new parameter:", "OK", "Back");
+
+        ShowDialog(dialog, response =>
+        {
+            if (response.Response == DialogResponse.LeftButton)
+            {
+                TryChange(() => _document.MakeParameter(_selected, property, response.InputText?.Trim() ?? string.Empty));
+            }
+        });
+    }
+
+    // What a value can refer to: for a parameter the model of the component, otherwise that of the elements being edited.
+    private EditorScope ScopeOf(string property)
+    {
+        return property.Contains('$') ? _document.Scope.Enter(Element!, _document.RectOf(Element!)) : _document.Scope;
     }
 
     private void ShowComponentName()
@@ -139,7 +185,7 @@ internal sealed partial class EditorSession
 
     private void ShowProperty((string Name, string? Value) property)
     {
-        switch (property.Name)
+        switch (EditorDocument.KindOf(property.Name))
         {
             case "color" or "background" or "fill" or "box" or "outlineColor":
                 ShowColorPicker(property);
@@ -151,7 +197,7 @@ internal sealed partial class EditorSession
                 ShowRotator();
                 return;
             case "click":
-                ShowClickMethods(property.Value);
+                ShowClickMethods(property);
                 return;
             case "font":
                 ShowOptions(property, "Default", _fonts);
@@ -163,7 +209,7 @@ internal sealed partial class EditorSession
                 ShowOptions(property, "Default", ["true", "false"]);
                 return;
             case "visible":
-                ShowOptions(property, "Always", _document.VisibleBindings);
+                ShowOptions(property, "Always", ScopeOf(property.Name).VisibleBindings);
                 return;
             case "component":
                 ShowOptions(property, "None", _document.ComponentNames);
@@ -177,7 +223,8 @@ internal sealed partial class EditorSession
     private void ShowPropertyInput((string Name, string? Value) property, Action? back = null, Action<string>? accept = null)
     {
         var dialog = new InputDialog(Caption(property.Name),
-            $"Current: {property.Value}\nFormat: {Format(property.Name)}\n{_document.Bindings}\nLeave empty to remove.", "OK", "Back");
+            $"Current: {property.Value}\nFormat: {Format(EditorDocument.KindOf(property.Name))}\n{ScopeOf(property.Name).Bindings}\n" +
+            (property.Name.Contains('$') ? "Leave empty for the default." : "Leave empty to remove."), "OK", "Back");
 
         ShowDialog(dialog, response =>
         {
@@ -204,9 +251,10 @@ internal sealed partial class EditorSession
         });
     }
 
-    private void ShowClickMethods(string? current)
+    private void ShowClickMethods((string Name, string? Value) property)
     {
-        var methods = _document.ClickMethods;
+        var current = property.Value;
+        var methods = ScopeOf(property.Name).ClickMethods;
         if (methods.Count == 0)
         {
             ShowError("The model has no method which a button can call.");
@@ -220,7 +268,7 @@ internal sealed partial class EditorSession
             list.Add(method == current ? $"{method} (current)" : method);
         }
 
-        ShowList(list, index => TryChange(() => _document.SetProperty(_selected, "click", methods[index])));
+        ShowList(list, index => TryChange(() => _document.SetProperty(_selected, property.Name, methods[index])));
     }
 
     // A list of the values of an optional property. The first row removes it.

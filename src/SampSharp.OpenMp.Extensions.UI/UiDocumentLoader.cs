@@ -181,9 +181,11 @@ internal static class UiDocumentLoader<TModel> where TModel : class
     private static UiView<TChild> Component<TChild>(UiDocument document, UiDocumentElement element, UiDocumentComponent component,
         IReadOnlyList<string> containers) where TChild : class
     {
+        var values = UiParameters.Values(element, component);
+
         try
         {
-            return UiDocumentLoader<TChild>.Load(document, component.Elements, containers);
+            return UiDocumentLoader<TChild>.Load(document, [.. component.Elements.Select(x => UiParameters.Apply(x, values))], containers);
         }
         catch (UiDocumentException e)
         {

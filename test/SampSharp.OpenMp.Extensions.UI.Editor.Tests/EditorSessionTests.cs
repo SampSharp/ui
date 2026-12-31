@@ -327,6 +327,36 @@ public sealed class EditorSessionTests : IDisposable
     }
 
     [Fact]
+    public void Parameters_should_be_made_in_a_component_and_set_per_use()
+    {
+        File.WriteAllText(_path, """
+            {
+              "elements": [ { "type": "include", "rect": [10, 10, 50, 15], "component": "row" } ],
+              "components": { "row": { "elements": [ { "type": "panel", "rect": [0, 0, 50, 15], "color": "#000000" } ] } }
+            }
+            """);
+        Open();
+
+        ClickButton("Edit");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 4, null));
+        ClickButton("Edit");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 4, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 0, null));
+        _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, "accent"));
+        ClickButton("Back");
+        ClickButton("Edit");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 4, null));
+        ClickColor(Color.FromString("E53935", ColorFormat.RGB));
+        ClickButton("Confirm");
+        Save();
+
+        var document = UiDocument.Parse(File.ReadAllText(_path));
+        document.Components!["row"].Parameters!["accent"].ShouldBe("#000000");
+        document.Components["row"].Elements[0].Color.ShouldBe("{$accent}");
+        document.Elements[0].Parameters!["accent"].ShouldBe("#E53935");
+    }
+
+    [Fact]
     public void Close_should_ask_before_discarding_changes()
     {
         Open();
