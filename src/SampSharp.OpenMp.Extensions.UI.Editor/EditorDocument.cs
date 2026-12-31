@@ -107,20 +107,18 @@ internal sealed class EditorDocument
     // Applies a change to a copy, which replaces the document only if it is valid.
     public void Change(Action<UiDocument> change)
     {
-        var before = ToJson();
+        var before = ToJson(_document);
         var copy = UiDocument.Parse(before);
         change(copy);
 
         var preview = _render(copy);
-        var previous = _document;
-        _document = copy;
-
-        if (ToJson() == before)
+        if (ToJson(copy) == before)
         {
-            _document = previous;
             return;
         }
 
+        var previous = _document;
+        _document = copy;
         Preview = preview;
 
         if (_previewing)
@@ -242,37 +240,35 @@ internal sealed class EditorDocument
     {
         var rect = element.Rect == null ? null : string.Join(' ', element.Rect);
 
+        var proportional = element.Proportional switch { true => "true", false => "false", null => null };
+
         (string, string?)[] specific = element.Type switch
         {
             "panel" => [("color", element.Color)],
             "sprite" => [("sprite", element.Sprite), ("color", element.Color)],
             "previewModel" =>
             [
-                ("model", element.Model), ("rotation", Join(element.Rotation)), ("zoom", element.Zoom?.ToString(CultureInfo.InvariantCulture)),
+                ("model", element.Model), ("rotation", Join(element.Rotation)), ("zoom", Text(element.Zoom)),
                 ("vehicleColors", element.VehicleColors == null ? null : string.Join(' ', element.VehicleColors)),
                 ("background", element.Background), ("color", element.Color)
             ],
             "text" =>
             [
                 ("text", element.Text), ("color", element.Color), ("font", element.Font), ("align", element.Align),
-                ("height", element.Height?.ToString(CultureInfo.InvariantCulture)), ("outline", element.Outline?.ToString(CultureInfo.InvariantCulture)),
-                ("shadow", element.Shadow?.ToString(CultureInfo.InvariantCulture)), ("box", element.Box),
-                ("letterWidth", element.LetterWidth?.ToString(CultureInfo.InvariantCulture)), ("outlineColor", element.OutlineColor),
-                ("proportional", element.Proportional == null ? null : element.Proportional.Value ? "true" : "false")
+                ("height", Text(element.Height)), ("outline", Text(element.Outline)), ("shadow", Text(element.Shadow)), ("box", element.Box),
+                ("letterWidth", Text(element.LetterWidth)), ("outlineColor", element.OutlineColor), ("proportional", proportional)
             ],
             "progressBar" =>
             [
-                ("value", element.Value), ("max", element.Max?.ToString(CultureInfo.InvariantCulture)), ("fill", element.Fill),
+                ("value", element.Value), ("max", Text(element.Max)), ("fill", element.Fill),
                 ("background", element.Background)
             ],
             "button" =>
             [
                 ("caption", element.Caption), ("click", element.Click), ("background", element.Background), ("font", element.Font),
-                ("align", element.Align), ("height", element.Height?.ToString(CultureInfo.InvariantCulture)),
-                ("outline", element.Outline?.ToString(CultureInfo.InvariantCulture)),
-                ("shadow", element.Shadow?.ToString(CultureInfo.InvariantCulture)),
-                ("letterWidth", element.LetterWidth?.ToString(CultureInfo.InvariantCulture)), ("outlineColor", element.OutlineColor),
-                ("proportional", element.Proportional == null ? null : element.Proportional.Value ? "true" : "false")
+                ("align", element.Align), ("height", Text(element.Height)), ("outline", Text(element.Outline)),
+                ("shadow", Text(element.Shadow)), ("letterWidth", Text(element.LetterWidth)), ("outlineColor", element.OutlineColor),
+                ("proportional", proportional)
             ],
             _ => []
         };
@@ -283,15 +279,20 @@ internal sealed class EditorDocument
     // One element per line, which keeps the file readable and the differences small. Comments are not preserved.
     public string ToJson()
     {
+        return ToJson(_document);
+    }
+
+    private static string ToJson(UiDocument document)
+    {
         var result = new StringBuilder("{\n");
 
-        if (_document.Model != null)
+        if (document.Model != null)
         {
-            result.Append("  \"model\": ").Append(JsonSerializer.Serialize(_document.Model, _options)).Append(",\n");
+            result.Append("  \"model\": ").Append(JsonSerializer.Serialize(document.Model, _options)).Append(",\n");
         }
 
         result.Append("  \"elements\": [");
-        result.AppendJoin(',', _document.Elements.Select(x => "\n    " + JsonSerializer.Serialize(x, _options)));
+        result.AppendJoin(',', document.Elements.Select(x => "\n    " + JsonSerializer.Serialize(x, _options)));
         return result.Append("\n  ]\n}\n").ToString();
     }
 
@@ -305,10 +306,18 @@ internal sealed class EditorDocument
         return values == null ? null : string.Join(' ', values.Select(x => x.ToString(CultureInfo.InvariantCulture)));
     }
 
+    private static string? Text<T>(T? value) where T : struct, IFormattable
+    {
+        return value?.ToString(null, CultureInfo.InvariantCulture);
+    }
+
+    public static bool TryParseNumber(string value, out float result)
+    {
+        return float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out result) && float.IsFinite(result);
+    }
+
     private static float Number(string value)
     {
-        return float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var result) && float.IsFinite(result)
-            ? result
-            : throw new UiDocumentException($"\"{value}\" is not a number.");
+        return TryParseNumber(value, out var result) ? result : throw new UiDocumentException($"\"{value}\" is not a number.");
     }
 }

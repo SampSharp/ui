@@ -1,0 +1,61 @@
+namespace SampSharp.Entities.SAMP.UI.Editor;
+
+// How properties are presented in the dialogs.
+internal sealed partial class EditorSession
+{
+    // How a property is called on screen; the names in the view file are shorter.
+    private string Caption(string property)
+    {
+        return property switch
+        {
+            "rect" => "position and size",
+            "caption" => "button text",
+            "color" => Element?.Type switch
+            {
+                "text" => "text color",
+                "sprite" or "previewModel" => "tint color",
+                _ => property
+            },
+            "box" or "background" => "background color",
+            "fill" => "bar color",
+            "max" => "maximum value",
+            "click" => "on click",
+            "visible" => "visible when",
+            "align" => "text alignment",
+            "height" => "letter height",
+            "letterWidth" => "letter width",
+            "outlineColor" => "outline and shadow color",
+            "proportional" => "proportional spacing",
+            "outline" => "outline size",
+            "shadow" => "shadow size",
+            "sprite" => "sprite name",
+            "model" => "model ID",
+            "rotation" => "rotation (x y z)",
+            "vehicleColors" => "vehicle colors",
+            _ => property
+        };
+    }
+
+    // What can be typed for a property.
+    private string Format(string property)
+    {
+        const string color = "#RRGGBB or #RRGGBBAA (the last two digits are the opacity)";
+
+        return property switch
+        {
+            "rect" => "x y width height, such as 20 100 150 14 (screen: 640 x 448)\nEach value is a number or a {Property}",
+            "text" or "caption" => "any text, which may contain {Property} or {Property:format}",
+            "color" or "fill" => $"{color}, or a {{Property}}",
+            "background" when Element?.Type is "button" => $"{color}, or a {{Property}}",
+            "background" or "box" or "outlineColor" => color,
+            "value" => "a {Property} which is a number",
+            "max" or "height" or "letterWidth" or "zoom" => "a number, such as 12.5",
+            "outline" or "shadow" => "a whole number, such as 1",
+            "sprite" => "library:name, such as LD_BEAT:chit, which may contain {Property}",
+            "model" => "a model ID such as 411, or a {Property}",
+            "rotation" => "three angles in degrees: x y z, such as 0 0 90",
+            "vehicleColors" => "two color numbers: first second, such as 3 6",
+            _ => "text"
+        };
+    }
+}

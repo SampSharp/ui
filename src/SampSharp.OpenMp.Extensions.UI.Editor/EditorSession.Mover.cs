@@ -16,8 +16,7 @@ internal sealed partial class EditorSession
             return;
         }
 
-        var element = RectOf(Element);
-        _moverLeft = element.X + element.Width / 2 < ScreenWidth / 2 ? 390 : 30;
+        _moverLeft = PanelLeft(30, 390);
         _resizing = false;
         Mode = EditorMode.Mover;
         Render();
@@ -26,7 +25,7 @@ internal sealed partial class EditorSession
     private List<(UiPrimitive, Action?)> BuildMover()
     {
         var items = new List<(UiPrimitive, Action?)>();
-        items.AddRange(_document.Preview.Select(x => (x with { Selectable = false }, (Action?)null)));
+        AddPreview(items, _document.Preview);
         var selected = Element == null ? default : RectOf(Element);
         AddOutline(items, selected, Color.Red);
 
@@ -42,7 +41,7 @@ internal sealed partial class EditorSession
         const float middle = top + 68;
         var step = _moveSteps[_moveStep];
 
-        items.Add((UiPrimitive.Rectangle(new UiRect(_moverLeft, top, 220, 140), new Color(20, 20, 30, 230), true), null));
+        AddPanel(items, new UiRect(_moverLeft, top, 220, 140));
         AddLabel(items, new UiRect(_moverLeft + 5, top + 5, 210, 9), Element?.Rect == null ? string.Empty : string.Join(' ', Element.Rect));
         AddLabel(items, new UiRect(_moverLeft + 5, top + 17, 210, 8), _resizing ? "Size: left/right width, up/down height" : "Position");
 

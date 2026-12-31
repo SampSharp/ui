@@ -25,29 +25,20 @@ internal sealed partial class EditorSession
     {
         _pickerProperty = property;
         _pickedColor = null;
-        ResumeColorPicker();
-    }
-
-    private void ResumeColorPicker()
-    {
-        Mode = EditorMode.ColorPicker;
-        Render();
-        _player.SelectTextDraw(Hover);
+        EnterPointerMode(EditorMode.ColorPicker);
     }
 
     private List<(UiPrimitive, Action?)> BuildColorPicker()
     {
         var items = new List<(UiPrimitive, Action?)>();
         var preview = _pickedColor == null ? _document.Preview : _document.PreviewWith(_selected, (_pickerProperty.Name, _pickedColor));
-        items.AddRange(preview.Take(MaxTextDraws - PickerTextDraws).Select(x => (x with { Selectable = false }, (Action?)null)));
+        AddPreview(items, preview, PickerTextDraws);
         UiRect marked = default;
 
-        // On the other side of the screen than the element.
-        var element = Element == null ? default : RectOf(Element);
-        var left = element.X + element.Width / 2 < ScreenWidth / 2 ? 330f : 20f;
+        var left = PanelLeft(20, 330);
         const float top = 110;
 
-        items.Add((UiPrimitive.Rectangle(new UiRect(left, top, 290, 200), new Color(20, 20, 30, 230), true), null));
+        AddPanel(items, new UiRect(left, top, 290, 200));
         var was = string.IsNullOrEmpty(_pickerProperty.Value) ? "none" : _pickerProperty.Value;
         var title = _pickedColor == null
             ? $"{Caption(_pickerProperty.Name)}: {was}"
@@ -87,7 +78,8 @@ internal sealed partial class EditorSession
         AddMarker(items, marked);
 
         AddPickerButton(items, new UiRect(left + 11, top + 170, 62, 16), "Confirm", _pickedColor == null ? null : ConfirmColor);
-        AddPickerButton(items, new UiRect(left + 80, top + 170, 62, 16), "Custom", () => ShowPropertyInput(property, ResumeColorPicker));
+        AddPickerButton(items, new UiRect(left + 80, top + 170, 62, 16), "Custom",
+            () => ShowPropertyInput(property, () => EnterPointerMode(EditorMode.ColorPicker)));
         AddPickerButton(items, new UiRect(left + 149, top + 170, 62, 16), "Back", EnterCursor);
 
         if (IsOptionalColor(property.Name))
@@ -98,37 +90,12 @@ internal sealed partial class EditorSession
         return items;
     }
 
-    // The outline of the picked cell, always there so that the number of text draws does not change.
-    private static void AddMarker(List<(UiPrimitive, Action?)> items, UiRect marked)
-    {
-        var visible = marked != default;
-        items.Add((UiPrimitive.Rectangle(marked with { Y = marked.Y - 2, Height = 2 }, Color.White, visible), null));
-        items.Add((UiPrimitive.Rectangle(marked with { Y = marked.Y + marked.Height, Height = 2 }, Color.White, visible), null));
-        items.Add((UiPrimitive.Rectangle(marked with { X = marked.X - 2, Width = 2 }, Color.White, visible), null));
-        items.Add((UiPrimitive.Rectangle(marked with { X = marked.X + marked.Width, Width = 2 }, Color.White, visible), null));
-    }
-
     private void AddSwatch(List<(UiPrimitive, Action?)> items, UiRect rect, string value)
     {
         var digits = value[1..];
         var color = Color.FromString(digits, digits.Length == 6 ? ColorFormat.RGB : ColorFormat.RGBA);
 
         items.Add((UiPrimitive.Rectangle(rect, color, true, selectable: true), () => PickColor(value)));
-    }
-
-    private static void AddLabel(List<(UiPrimitive, Action?)> items, UiRect rect, string text)
-    {
-        items.Add((UiPrimitive.Label(rect, text, _statusStyle, Color.White, true), null));
-    }
-
-    // A button without an action is shown as disabled.
-    private static void AddPickerButton(List<(UiPrimitive, Action?)> items, UiRect rect, string caption, Action? click)
-    {
-        var background = click == null ? new Color(40, 40, 45) : new Color(60, 60, 90);
-        var text = click == null ? new Color(120, 120, 120) : caption == "Confirm" ? new Color(80, 230, 100) : Color.White;
-
-        items.Add((UiPrimitive.Rectangle(rect, background, true, selectable: click != null), click));
-        items.Add((UiPrimitive.Label(rect with { Y = rect.Y + 3 }, caption, _buttonStyle, text, true), null));
     }
 
     private bool IsOptionalColor(string name)
