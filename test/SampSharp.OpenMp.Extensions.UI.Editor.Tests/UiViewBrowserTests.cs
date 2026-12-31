@@ -38,13 +38,45 @@ public sealed class UiViewBrowserTests : IDisposable
     {
         _service.Browse(_player.Object);
 
-        // The folder, then the view below "..".
+        // The folder, then the view below "..", then "Edit".
         Pick(0);
         Pick(1);
+        Pick(0);
 
         _service.Find(_player.Object).ShouldNotBeNull();
         _surface.Handles.Any(x => !x.Destroyed && x.Applied[^1].Text?.StartsWith("No elements", StringComparison.Ordinal) == true)
             .ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Browse_should_move_a_view_and_remove_the_folder_which_is_left_empty()
+    {
+        _service.Browse(_player.Object);
+        Pick(0);
+        Pick(1);
+
+        Pick(1);
+        _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, "../menus/first"));
+
+        _store.GetNames().ShouldBe(["menus/first"]);
+        Directory.Exists(Path.Combine(_directory, "shops")).ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(DialogResponse.LeftButton, 0)]
+    [InlineData(DialogResponse.RightButtonOrCancel, 1)]
+    public void Browse_should_delete_a_view_after_confirmation(DialogResponse answer, int left)
+    {
+        _service.Browse(_player.Object);
+        Pick(0);
+        Pick(1);
+
+        Pick(2);
+        _dialogs.Respond(new MessageDialogResponse(answer));
+
+        _store.GetNames().Count.ShouldBe(left);
+        Directory.Exists(_directory).ShouldBeTrue();
+        Directory.Exists(Path.Combine(_directory, "shops")).ShouldBe(left == 1);
     }
 
     [Fact]

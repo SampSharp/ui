@@ -115,7 +115,7 @@ internal sealed partial class EditorSession
         var y = Math.Sign(unchecked((short)upDown));
 
         // The help text highlights the modifiers which are held down.
-        var held = keys & (Keys.Walk | Keys.Sprint | Keys.Crouch);
+        var held = keys & (Keys.Walk | Keys.Sprint | Keys.Crouch | Keys.Jump);
         if (held != _held)
         {
             _held = held;
@@ -143,7 +143,10 @@ internal sealed partial class EditorSession
         _nextStep = now + (_nextStep == null ? _repeatDelay : _repeatInterval);
 
         var step = (keys & Keys.Crouch) != 0 ? 0.1f : (keys & Keys.Sprint) != 0 ? 10 : 1;
-        Adjust(x * step, y * step, (keys & Keys.Walk) != 0);
+        var target = (keys & Keys.Jump) != 0 ? AdjustTarget.Letters
+            : (keys & Keys.Walk) != 0 ? AdjustTarget.Size
+            : AdjustTarget.Position;
+        Adjust(x * step, y * step, target);
     }
 
     // A replaced session keeps the cursor: cancelling it would raise the Esc of the player after the next session opened.
@@ -191,12 +194,20 @@ internal sealed partial class EditorSession
         Render();
     }
 
-    private void Adjust(float x, float y, bool resize)
+    private void Adjust(float x, float y, AdjustTarget target)
     {
+        if (target == AdjustTarget.Letters)
+        {
+            AdjustLetters(x, y);
+            return;
+        }
+
         if (Element?.Rect is not { Length: 4 } rect)
         {
             return;
         }
+
+        var resize = target == AdjustTarget.Size;
 
         var (left, top, width, height) = _document.LocalRectOf(Element);
         var origin = _document.Scope.Cell;

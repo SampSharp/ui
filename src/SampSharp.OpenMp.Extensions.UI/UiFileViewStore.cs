@@ -49,6 +49,26 @@ public class UiFileViewStore : IUiViewStore
         File.WriteAllText(path, json);
     }
 
+    /// <inheritdoc />
+    public void Delete(string name)
+    {
+        var path = PathOf(name);
+        if (!File.Exists(path))
+        {
+            return;
+        }
+
+        File.Delete(path);
+
+        // Up to the directory of the views, which stays.
+        for (var folder = Path.GetDirectoryName(path)!;
+             folder.Length > _directory.Length && !Directory.EnumerateFileSystemEntries(folder).Any();
+             folder = Path.GetDirectoryName(folder)!)
+        {
+            Directory.Delete(folder);
+        }
+    }
+
     private string PathOf(string name)
     {
         ArgumentNullException.ThrowIfNull(name);

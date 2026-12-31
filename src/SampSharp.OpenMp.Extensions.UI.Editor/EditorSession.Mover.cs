@@ -7,7 +7,15 @@ internal sealed partial class EditorSession
 {
     private static readonly float[] _moveSteps = [1, 10, 0.1f];
 
-    private bool _resizing;
+    // What the four directions change.
+    private enum AdjustTarget
+    {
+        Position,
+        Size,
+        Letters
+    }
+
+    private AdjustTarget _target;
     private int _moveStep;
     private float _moverLeft;
 
@@ -19,7 +27,7 @@ internal sealed partial class EditorSession
         }
 
         _moverLeft = PanelPosition(30, 390, 0).X;
-        _resizing = false;
+        _target = AdjustTarget.Position;
         Mode = EditorMode.Mover;
         Render();
     }
@@ -38,15 +46,38 @@ internal sealed partial class EditorSession
 
         var step = _moveSteps[_moveStep];
 
-        var panel = new MoverPanelModel(Element?.Rect == null ? string.Empty : string.Join(' ', Element.Rect),
-            _resizing ? "Size: left/right width, up/down height" : "Position",
+        // Another element can have been selected which has no letters.
+        if (_target == AdjustTarget.Letters && !HasLetters)
+        {
+            _target = AdjustTarget.Position;
+        }
+
+        var values = Element?.Rect == null ? string.Empty : string.Join(' ', Element.Rect);
+        if (_target == AdjustTarget.Letters)
+        {
+            var (height, width) = LetterSizeOf(Element!);
+            values = FormattableString.Invariant($"height {height}, width {width}");
+        }
+
+        var panel = new MoverPanelModel(values,
+            _target switch
+            {
+                AdjustTarget.Size => "Size: left/right width, up/down height",
+                AdjustTarget.Letters => "Letters: left/right width, up/down height",
+                _ => "Position"
+            },
             MoveButton("Up", 0, -step),
             MoveButton("Down", 0, step),
             MoveButton("Left", -step, 0),
             MoveButton("Right", step, 0),
-            ButtonModel.Panel(_resizing ? "Size" : "Move", () =>
+            ButtonModel.Panel(_target switch { AdjustTarget.Size => "Size", AdjustTarget.Letters => "Letters", _ => "Move" }, () =>
             {
-                _resizing = !_resizing;
+                _target = _target switch
+                {
+                    AdjustTarget.Position => AdjustTarget.Size,
+                    AdjustTarget.Size when HasLetters => AdjustTarget.Letters,
+                    _ => AdjustTarget.Position
+                };
                 Render();
             }),
             ButtonModel.Panel("Keys", EnterAdjust),
@@ -70,6 +101,42 @@ internal sealed partial class EditorSession
 
     private ButtonModel MoveButton(string caption, float x, float y)
     {
-        return ButtonModel.Panel(caption, () => Adjust(x, y, _resizing));
+        return ButtonModel.Panel(caption, () => Adjust(x, y, _target));
+    }
+
+    private bool HasLetters => Element?.Type is "text" or "button";
+
+    // The size of the letters as it is shown: without its own values it follows the rectangle or the default.
+    private (float Height, float Width) LetterSizeOf(UiDocumentElement element)
+    {
+        var height = element.Height ?? (element.Type == "text" ? _document.LocalRectOf(element).Height : new UiTextStyle().Height);
+        return (height, element.LetterWidth ?? height);
+    }
+
+    // Up makes the letters higher and right makes them wider.
+    private void AdjustLetters(float x, float y)
+    {
+        if (!HasLetters)
+        {
+            return;
+        }
+
+        var (height, width) = LetterSizeOf(Element!);
+
+        _document.Change(elements =>
+        {
+            var element = elements[_selected];
+
+            if (y != 0)
+            {
+                element.Height = MathF.Round(float.Clamp(height - y, 0.1f, 100), 2);
+            }
+
+            if (x != 0)
+            {
+                element.LetterWidth = MathF.Round(float.Clamp(width + x, 0.1f, 100), 2);
+            }
+        });
+        Render();
     }
 }

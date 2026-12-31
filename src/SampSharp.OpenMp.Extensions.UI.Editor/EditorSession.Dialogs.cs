@@ -81,22 +81,20 @@ internal sealed partial class EditorSession
         }
 
         IReadOnlyList<(string Name, string? Value)> properties =
-            [.. EditorDocument.Properties(Element), .. _document.ParametersOf(Element)];
-        var list = new ListDialog($"Edit {Element.Type}", "Edit", "Back");
-
-        foreach (var (name, value) in properties)
-        {
-            list.Add($"{Caption(name)}: {value}");
-        }
+        [
+            .. EditorDocument.Properties(Element).Concat(_document.ParametersOf(Element))
+                .OrderBy(x => Caption(x.Name), StringComparer.OrdinalIgnoreCase)
+        ];
+        var list = PropertyList($"Edit {Element.Type}", "Edit", properties);
 
         var hasComponent = Element.Type is "include" or "repeat";
-        list.Add(hasComponent ? "Edit component" : "Make component");
+        list.Add(hasComponent ? "Edit component" : "Make component", " ");
         if (_document.Scope.Component != null)
         {
-            list.Add("Use parameter");
+            list.Add("Use parameter", " ");
         }
 
-        ShowList(list, index =>
+        ShowTable(list, index =>
         {
             if (index < properties.Count)
             {
@@ -119,20 +117,61 @@ internal sealed partial class EditorSession
 
     private void ShowParameterProperties()
     {
-        var candidates = EditorDocument.ParameterCandidates(Element!);
+        var candidates = EditorDocument.ParameterCandidates(Element!)
+            .OrderBy(x => Caption(x.Name), StringComparer.OrdinalIgnoreCase)
+            .ToList();
         if (candidates.Count == 0)
         {
             ShowError("Give a property a value first.");
             return;
         }
 
-        var list = new ListDialog("Use parameter", "OK", "Back");
-        foreach (var (name, value) in candidates)
+        var list = PropertyList("Use parameter", "OK", candidates.Select(x => (x.Name, (string?)x.Value)));
+
+        ShowTable(list, index => ShowParameterName(candidates[index].Name));
+    }
+
+    // A column for the property and one for its value. A color is written in that color.
+    private TablistDialog PropertyList(string title, string button, IEnumerable<(string Name, string? Value)> properties)
+    {
+        var list = new TablistDialog(title, button, "Back", "Option", "Value");
+
+        foreach (var (name, value) in properties)
         {
-            list.Add($"{Caption(name)}: {value}");
+            list.Add(Caption(name), Cell(name, value));
         }
 
-        ShowList(list, index => ShowParameterName(candidates[index].Name));
+        return list;
+    }
+
+    private static string Cell(string name, string? value)
+    {
+        // An empty column would be skipped.
+        if (string.IsNullOrEmpty(value))
+        {
+            return "-";
+        }
+
+        var isColor = EditorDocument.KindOf(name) is "color" or "background" or "fill" or "box" or "outlineColor";
+
+        if (!isColor || value is not ['#', .. var digits] || digits.Length is not (6 or 8) || !digits.All(char.IsAsciiHexDigit))
+        {
+            return value;
+        }
+
+        // The alpha has no effect in a dialog.
+        return Color.FromString(digits[..6], ColorFormat.RGB).ToString(ColorFormat.RGB) + value;
+    }
+
+    private void ShowTable(TablistDialog list, Action<int> picked)
+    {
+        ShowDialog(list, response =>
+        {
+            if (response.Response == DialogResponse.LeftButton && response.ItemIndex >= 0)
+            {
+                picked(response.ItemIndex);
+            }
+        });
     }
 
     private void ShowParameterName(string property)

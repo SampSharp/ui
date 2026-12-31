@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace SampSharp.Entities.SAMP.UI.Editor;
@@ -10,6 +11,8 @@ internal sealed class UiViewBrowser(
     UiModels models,
     Action<string, Action> edit)
 {
+    private const string InvalidName = "A name consists of letters, digits, spaces, \"_\" and \"-\", with \"/\" between the folders.";
+
     public void Show(string folder = "")
     {
         IReadOnlyDictionary<string, string?> all;
@@ -26,29 +29,30 @@ internal sealed class UiViewBrowser(
         var prefix = folder.Length == 0 ? string.Empty : folder + "/";
         var inside = all.Keys.Where(x => x.StartsWith(prefix, StringComparison.Ordinal)).Select(x => x[prefix.Length..]).ToList();
 
-        var rows = new List<(string Text, Action Picked)>();
+        var rows = new List<(string Text, string Info, Action Picked)>();
 
         if (folder.Length > 0)
         {
             var parent = folder.Contains('/') ? folder[..folder.LastIndexOf('/')] : string.Empty;
-            rows.Add(("..", () => Show(parent)));
+            rows.Add(("..", " ", () => Show(parent)));
         }
 
         foreach (var sub in inside.Where(x => x.Contains('/')).Select(x => x[..x.IndexOf('/')]).Distinct().Order(StringComparer.OrdinalIgnoreCase))
         {
-            rows.Add(($"{sub}/", () => Show(prefix + sub)));
+            var count = inside.Count(x => x.StartsWith(sub + "/", StringComparison.Ordinal));
+            rows.Add(($"{sub}/", count == 1 ? "1 view" : $"{count} views", () => Show(prefix + sub)));
         }
 
         foreach (var name in inside.Where(x => !x.Contains('/')).Order(StringComparer.OrdinalIgnoreCase))
         {
             var full = prefix + name;
             var model = models.Find(all[full]);
-            rows.Add(($"{name} ({model?.Name ?? "unknown model"})", () => Edit(full, folder)));
+            rows.Add((name, model?.Name ?? "unknown model", () => ShowView(full, folder)));
         }
 
-        rows.Add(("New view", () => ShowModels(folder)));
+        rows.Add(("New view", " ", () => ShowModels(folder)));
 
-        ShowList($"Views: /{folder}", rows, null);
+        ShowList($"Views: /{folder}", "Name", "Model", rows, null);
     }
 
     private void Edit(string name, string folder)
@@ -63,6 +67,103 @@ internal sealed class UiViewBrowser(
         }
     }
 
+    private void ShowView(string name, string folder)
+    {
+        var list = new ListDialog(name, "OK", "Back") { "Edit", "Move/rename", "Delete" };
+
+        dialogs.Show(player, list, response =>
+        {
+            if (response.Response != DialogResponse.LeftButton)
+            {
+                Show(folder);
+                return;
+            }
+
+            switch (response.ItemIndex)
+            {
+                case 0:
+                    Edit(name, folder);
+                    break;
+                case 1:
+                    ShowMove(name, folder);
+                    break;
+                case 2:
+                    ConfirmDelete(name, folder);
+                    break;
+            }
+        });
+    }
+
+    private void ShowMove(string name, string folder)
+    {
+        var dialog = new InputDialog("Move/rename",
+            $"\"{name}\"\nNew name, such as \"main\" or \"shops/main\". Start with \"/\" for a path from the root; \"..\" goes up a folder.",
+            "Move", "Back");
+
+        dialogs.Show(player, dialog, response =>
+        {
+            if (response.Response != DialogResponse.LeftButton)
+            {
+                ShowView(name, folder);
+                return;
+            }
+
+            var target = UiViewName.Resolve(folder, response.InputText?.Trim() ?? string.Empty);
+            if (target == null)
+            {
+                ShowError(InvalidName, () => ShowMove(name, folder));
+                return;
+            }
+
+            try
+            {
+                views.Move(name, target);
+            }
+            catch (Exception e)
+            {
+                ShowError(e.Message, () => ShowMove(name, folder));
+                return;
+            }
+
+            Show(target.Contains('/') ? target[..target.LastIndexOf('/')] : string.Empty);
+        });
+    }
+
+    private void ConfirmDelete(string name, string folder)
+    {
+        dialogs.Show(player, new MessageDialog("Delete", $"Delete the view \"{name}\"? This cannot be undone.", "Delete", "Back"), response =>
+        {
+            if (response.Response != DialogResponse.LeftButton)
+            {
+                ShowView(name, folder);
+                return;
+            }
+
+            try
+            {
+                views.Delete(name);
+                Show(Existing(folder));
+            }
+            catch (Exception e)
+            {
+                ShowError(e.Message, () => Show(folder));
+            }
+        });
+    }
+
+    // The folder, or the nearest one above it which still has views.
+    private string Existing(string folder)
+    {
+        var names = views.ModelNames().Keys;
+
+        while (folder.Length > 0 && !names.Any(x => x.StartsWith(folder + "/", StringComparison.Ordinal)))
+        {
+            folder = folder.Contains('/') ? folder[..folder.LastIndexOf('/')] : string.Empty;
+        }
+
+        return folder;
+    }
+
     // A new view needs a model, which decides what it can show.
     private void ShowModels(string folder)
     {
@@ -72,15 +173,20 @@ internal sealed class UiViewBrowser(
             return;
         }
 
-        var rows = models.Types.Select(x => (x.Name, (Action)(() => ShowName(folder, x)))).ToList();
-        ShowList("Model of the new view", rows, () => Show(folder));
+        var used = views.ModelNames().Values.ToList();
+        var rows = models.Types
+            .Select(x => (x.Name, used.Count(name => name == x.FullName).ToString(CultureInfo.InvariantCulture),
+                (Action)(() => ShowName(folder, x))))
+            .ToList();
+        ShowList("Model of the new view", "Model", "Views", rows, () => Show(folder));
     }
 
     private void ShowName(string folder, Type model)
     {
         var where = folder.Length == 0 ? string.Empty : $" in /{folder}";
         var dialog = new InputDialog($"New {model.Name} view",
-            $"Name{where}, such as \"main\". With \"/\" the view is put in a folder, such as \"shops/main\".", "Create", "Back");
+            $"Name{where}, such as \"main\" or \"shops/main\". Start with \"/\" for a path from the root; \"..\" goes up a folder.",
+            "Create", "Back");
 
         dialogs.Show(player, dialog, response =>
         {
@@ -96,13 +202,13 @@ internal sealed class UiViewBrowser(
 
     private void Create(string folder, Type model, string input)
     {
-        var name = folder.Length == 0 ? input : $"{folder}/{input}";
+        var name = UiViewName.Resolve(folder, input);
 
         try
         {
-            if (!UiViewName.IsValid(name))
+            if (name == null)
             {
-                ShowError("A name consists of letters, digits, spaces, \"_\" and \"-\".", () => ShowName(folder, model));
+                ShowError(InvalidName, () => ShowName(folder, model));
                 return;
             }
 
@@ -124,13 +230,13 @@ internal sealed class UiViewBrowser(
     }
 
     // The right button goes back, or closes the browser.
-    private void ShowList(string title, List<(string Text, Action Picked)> rows, Action? back)
+    private void ShowList(string title, string first, string second, List<(string Text, string Info, Action Picked)> rows, Action? back)
     {
-        var list = new ListDialog(title, "OK", back == null ? "Close" : "Back");
+        var list = new TablistDialog(title, "OK", back == null ? "Close" : "Back", first, second);
 
-        foreach (var (text, _) in rows)
+        foreach (var (text, info, _) in rows)
         {
-            list.Add(text);
+            list.Add(text, info);
         }
 
         dialogs.Show(player, list, response =>

@@ -84,7 +84,9 @@ internal sealed partial class EditorSession
         const string move = "~k~~GO_FORWARD~ ~k~~GO_LEFT~ ~k~~GO_BACK~ ~k~~GO_RIGHT~";
 
         return $"{move}: move. {Modifier(Keys.Walk, "SNEAK_ABOUT", "resize")} {Modifier(Keys.Sprint, "PED_SPRINT", "faster")} " +
-               $"{Modifier(Keys.Crouch, "PED_DUCK", "0.1")} ~k~~VEHICLE_ENTER_EXIT~: cursor";
+               $"{Modifier(Keys.Crouch, "PED_DUCK", "0.1")} " +
+               (HasLetters ? $"{Modifier(Keys.Jump, "PED_JUMPING", "letters")} " : string.Empty) +
+               "~k~~VEHICLE_ENTER_EXIT~: cursor";
 
         string Modifier(Keys key, string name, string effect)
         {
