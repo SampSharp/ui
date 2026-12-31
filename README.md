@@ -18,7 +18,7 @@ The design is in [DESIGN.md](DESIGN.md) and [EDITOR.md](EDITOR.md).
 dotnet run --project test/TestMode.UI
 ```
 
-Connect to 127.0.0.1:7777 and use `/uidemo`, `/uijson`, `/uikeys`, `/uiedit`, `/uishop` or `/uieditshop`.
+Connect to 127.0.0.1:7777 and use `/uidemo`, `/uijson`, `/uikeys`, `/uiedit`, `/uishop`, `/uieditshop` or `/uieditpicker`.
 
 ## Building
 

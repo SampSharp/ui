@@ -1,0 +1,25 @@
+{
+  "model": "SampSharp.Entities.SAMP.UI.Editor.ColorPickerModel",
+  "elements": [
+    {"type":"panel","rect":[0,0,290,200],"color":"#14141EE6"},
+    {"type":"text","rect":[5,6,250,9],"text":"{Title}","height":8,"align":"Center"},
+    {"type":"panel","rect":[260,4,22,13],"visible":"{ShowPrevious}","color":"{Previous}"},
+    {"type":"repeat","rect":[11,22,34,22],"component":"swatch","source":"{Palette}","count":32,"columns":8},
+    {"type":"text","rect":[5,114,280,8],"text":"Recently used","height":8,"align":"Center"},
+    {"type":"repeat","rect":[11,128,34,22],"component":"swatch","source":"{Recent}","count":8,"columns":8},
+    {"type":"repeat","rect":[11,170,69,16],"component":"button","source":"{Buttons}","count":4,"columns":4}
+  ],
+  "components": {
+    "swatch": {
+      "elements": [
+        {"type":"panel","rect":[-2,-2,34,22],"visible":"{Marked}","color":"#FFFFFF"},
+        {"type":"panel","rect":[0,0,30,18],"color":"{Color}","click":"Press","enabled":"{Enabled}"}
+      ]
+    },
+    "button": {
+      "elements": [
+        {"type":"button","rect":[0,0,62,16],"caption":"{Caption}","click":"Press","background":"{Background}","height":9,"color":"{CaptionColor}","enabled":"{Enabled}"}
+      ]
+    }
+  }
+}

@@ -378,6 +378,7 @@ internal sealed class EditorDocument
             case "max": element.Max = text == null ? null : Number(text); break;
             case "click": element.Click = text; break;
             case "visible": element.Visible = text; break;
+            case "enabled": element.Enabled = text; break;
             case "font": element.Font = text; break;
             case "align": element.Align = text; break;
             case "height": element.Height = text == null ? null : Number(text); break;
@@ -433,13 +434,13 @@ internal sealed class EditorDocument
 
         (string, string?)[] specific = element.Type switch
         {
-            "panel" => [("color", element.Color)],
-            "sprite" => [("sprite", element.Sprite), ("color", element.Color)],
+            "panel" => [("color", element.Color), ("click", element.Click), ("enabled", element.Enabled)],
+            "sprite" => [("sprite", element.Sprite), ("color", element.Color), ("click", element.Click), ("enabled", element.Enabled)],
             "previewModel" =>
             [
                 ("model", element.Model), ("rotation", Join(element.Rotation)), ("zoom", Text(element.Zoom)),
                 ("vehicleColors", element.VehicleColors == null ? null : string.Join(' ', element.VehicleColors)),
-                ("background", element.Background), ("color", element.Color)
+                ("background", element.Background), ("color", element.Color), ("click", element.Click), ("enabled", element.Enabled)
             ],
             "text" =>
             [
@@ -457,7 +458,7 @@ internal sealed class EditorDocument
                 ("caption", element.Caption), ("click", element.Click), ("background", element.Background), ("font", element.Font),
                 ("align", element.Align), ("height", Text(element.Height)), ("outline", Text(element.Outline)),
                 ("shadow", Text(element.Shadow)), ("letterWidth", Text(element.LetterWidth)), ("outlineColor", element.OutlineColor),
-                ("proportional", proportional)
+                ("proportional", proportional), ("color", element.Color), ("enabled", element.Enabled)
             ],
             "include" => [("component", element.Component), ("source", element.Source)],
             "repeat" =>

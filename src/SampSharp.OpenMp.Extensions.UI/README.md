@@ -93,6 +93,9 @@ A view file can have `components`, which elements of the type `include` or `repe
 - `repeat` shows one for each item of the list in `source`, at most `count` of them, in a grid of `columns` wide. The
   width and height of `rect` are the size of a cell. Replace the list or call `Refresh` after changing its items.
 
+Panels, sprites and preview models become clickable with `click`, like buttons. `enabled` binds a boolean which turns the
+click off, and the `color` of a button is that of its caption.
+
 A component can have parameters, with defaults. Its elements use them as `{$name}` in texts, colours, sprites, models and
 click methods, and each `include` or `repeat` element gives the values which differ:
 

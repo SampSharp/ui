@@ -61,7 +61,7 @@ on top of it. Buttons, the outline and the cells of the pickers are components.
 Next steps, not built yet:
 
 1. Removing unused components, and sharing components between view files.
-2. The panels of the editor as `*.ui.json` files, so the editor can edit itself.
+2. The other panels of the editor as `*.ui.json` files, like the color picker in `Views`, so the editor can edit them.
 
 ## Open questions
 

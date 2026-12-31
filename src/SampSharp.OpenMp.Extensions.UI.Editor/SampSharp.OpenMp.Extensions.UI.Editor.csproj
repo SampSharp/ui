@@ -10,7 +10,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Views/*.ui.json" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="SampSharp.OpenMp.Extensions.UI.Editor.Tests" />
+    <!-- To edit the views of the editor with the editor. -->
+    <InternalsVisibleTo Include="TestMode.UI" />
   </ItemGroup>
 
 </Project>

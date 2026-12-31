@@ -17,7 +17,7 @@ internal sealed partial class EditorSession
             "caption" => "button text",
             "color" => Element?.Type switch
             {
-                "text" => "text color",
+                "text" or "button" => "text color",
                 "sprite" or "previewModel" => "tint color",
                 _ => property
             },
@@ -26,6 +26,7 @@ internal sealed partial class EditorSession
             "max" => "maximum value",
             "click" => "on click",
             "visible" => "visible when",
+            "enabled" => "enabled when",
             "align" => "text alignment",
             "height" => "letter height",
             "letterWidth" => "letter width",

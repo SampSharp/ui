@@ -4,6 +4,14 @@ namespace SampSharp.Entities.SAMP.UI.Editor;
 
 internal sealed record ButtonModel(UiRect Rect, string Caption, Action? Click, Color Background, Color CaptionColor)
 {
+    // For view files, which call methods.
+    public bool Enabled => Click != null;
+
+    public void Press()
+    {
+        Click?.Invoke();
+    }
+
     // A button of the toolbar without an action has a gray caption.
     public static ButtonModel Toolbar(UiRect rect, string caption, Action? click)
     {
@@ -20,8 +28,19 @@ internal sealed record ButtonModel(UiRect Rect, string Caption, Action? Click, C
     }
 }
 
-// A rectangle which can be clicked: an area of an element, or a color.
+// A rectangle which can be clicked: an area of an element.
 internal sealed record AreaModel(UiRect Rect, Color Color, Action? Click);
+
+// A color which can be picked, marked if it is the picked one.
+internal sealed record SwatchModel(Color Color, bool Marked, Action? Click)
+{
+    public bool Enabled => Click != null;
+
+    public void Press()
+    {
+        Click?.Invoke();
+    }
+}
 
 internal sealed record OutlineModel(UiRect Rect, Color Color, bool Visible);
 
@@ -41,9 +60,8 @@ internal sealed record ColorPickerModel(
     string Title,
     Color Previous,
     bool ShowPrevious,
-    IReadOnlyList<AreaModel> Palette,
-    IReadOnlyList<AreaModel> Recent,
-    MarkerModel Marker,
+    IReadOnlyList<SwatchModel> Palette,
+    IReadOnlyList<SwatchModel> Recent,
     IReadOnlyList<ButtonModel> Buttons);
 
 internal sealed record CellModel(UiRect Rect, string? Value, bool IsSprite, Action? Click);
@@ -93,15 +111,7 @@ internal static class EditorViews
         .Text(new UiRect(4, 36, 472, 8), ui.Bind(x => x.Status), _textStyle)
         .Text(new UiRect(4, 47, 472, 8), ui.Bind(x => x.Help), _textStyle));
 
-    private static readonly UiView<PanelModel<ColorPickerModel>> _colorPicker = Positioned(UiView.Create<ColorPickerModel>(ui => ui
-        .Panel(new UiRect(0, 0, 290, 200), PanelColor)
-        .Text(new UiRect(5, 6, 250, 9), ui.Bind(x => x.Title), _textStyle)
-        .Panel(new UiRect(260, 4, 22, 13), ui.Bind(x => x.Previous), x => x.ShowPrevious)
-        .Repeat(32, _area, x => x.Palette)
-        .Text(new UiRect(5, 114, 280, 8), "Recently used", _textStyle)
-        .Repeat(8, _area, x => x.Recent)
-        .Include(_marker, x => x.Marker)
-        .Repeat(4, _button, x => x.Buttons)));
+    private static readonly UiView<PanelModel<ColorPickerModel>> _colorPicker = Positioned(Load<ColorPickerModel>("colorpicker"));
 
     private static readonly UiView<CellModel> _spriteCell = UiView.Create<CellModel>(ui => ui
         .Sprite(ui.Bind(x => x.Rect), ui.Bind(x => x.Value!), click: x => x.Model.Click!(), enabled: x => x.Click != null));
@@ -177,6 +187,15 @@ internal static class EditorViews
     public static UiContent Rotator(RotatorModel model, Vector2 position)
     {
         return UiContent.Of(_rotator, new PanelModel<RotatorModel>(model, position));
+    }
+
+    // A view file which is part of the editor.
+    private static UiView<T> Load<T>(string name) where T : class
+    {
+        using var stream = typeof(EditorViews).Assembly.GetManifestResourceStream($"{name}.ui.json")!;
+        using var reader = new StreamReader(stream);
+
+        return UiView.Parse<T>(reader.ReadToEnd());
     }
 
     private static UiView<PanelModel<T>> Positioned<T>(UiView<T> panel) where T : class

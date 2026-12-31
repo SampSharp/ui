@@ -63,6 +63,21 @@ public class UiDemoSystem : ISystem
         }
     }
 
+    // The color picker of the editor is itself a view file, so it can be edited.
+    [PlayerCommand("uieditpicker")]
+    public void EditPicker(Player player, IUiEditorService editor)
+    {
+        try
+        {
+            editor.Open(player, SourcePath("../../src/SampSharp.OpenMp.Extensions.UI.Editor/Views/colorpicker.ui.json"),
+                EditorSamples.ColorPicker());
+        }
+        catch (Exception e) when (e is UiDocumentException or IOException)
+        {
+            player.SendClientMessage(Color.Red, e.Message);
+        }
+    }
+
     // Every player of this test game mode may edit the HUD.
     [PlayerCommand("uiedit")]
     public void Edit(Player player, IUiEditorService editor)

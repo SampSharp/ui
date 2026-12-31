@@ -65,10 +65,15 @@ internal static class UiDocumentLoader<TModel> where TModel : class
             ? null
             : UiBindings<TModel>.Value(element.Visible, v => (bool)v, typeof(bool));
 
+        var enabled = element.Enabled == null
+            ? null
+            : UiBindings<TModel>.Value(element.Enabled, v => (bool)v, typeof(bool));
+        var click = element.Click == null ? null : UiBindings<TModel>.Click(element.Click);
+
         switch (element.Type)
         {
             case "panel":
-                ui.Panel(rect, ColorValue(Required(element.Color, "color")), visible);
+                ui.Panel(rect, ColorValue(Required(element.Color, "color")), visible, click, enabled);
                 break;
             case "text":
                 ui.Text(rect, UiBindings<TModel>.Text(Required(element.Text, "text")), Style(element, TextDrawAlignment.Left),
@@ -83,16 +88,17 @@ internal static class UiDocumentLoader<TModel> where TModel : class
                 break;
             case "button":
                 ui.Button(rect, UiBindings<TModel>.Text(Required(element.Caption, "caption")),
-                    UiBindings<TModel>.Click(Required(element.Click, "click")), ColorValue(Required(element.Background, "background")),
-                    Style(element, TextDrawAlignment.Center), visible);
+                    click ?? throw new UiDocumentException("\"click\" is required."),
+                    ColorValue(Required(element.Background, "background")), Style(element, TextDrawAlignment.Center), visible,
+                    element.Color == null ? default(UiValue<TModel, Color>?) : ColorValue(element.Color), enabled);
                 break;
             case "sprite":
                 ui.Sprite(rect, UiBindings<TModel>.Text(Required(element.Sprite, "sprite")),
-                    element.Color == null ? default(UiValue<TModel, Color>?) : ColorValue(element.Color), visible);
+                    element.Color == null ? default(UiValue<TModel, Color>?) : ColorValue(element.Color), visible, click, enabled);
                 break;
             case "previewModel":
                 ui.PreviewModel(rect, ModelValue(Required(element.Model, "model")), Preview(element),
-                    element.Color == null ? default(UiValue<TModel, Color>?) : ColorValue(element.Color), visible);
+                    element.Color == null ? default(UiValue<TModel, Color>?) : ColorValue(element.Color), visible, click, enabled);
                 break;
             case "include" or "repeat":
                 AddComponent(ui, document, element, rect, visible, containers);

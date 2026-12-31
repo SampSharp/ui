@@ -292,7 +292,7 @@ public sealed class EditorSessionTests : IDisposable
         Open();
 
         ClickButton("Edit");
-        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 3, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 5, null));
         _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, "row"));
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, use, null));
         Save();
@@ -340,7 +340,7 @@ public sealed class EditorSessionTests : IDisposable
         ClickButton("Edit");
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 4, null));
         ClickButton("Edit");
-        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 4, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 6, null));
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 0, null));
         _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, "accent"));
         ClickButton("Back");
@@ -354,6 +354,20 @@ public sealed class EditorSessionTests : IDisposable
         document.Components!["row"].Parameters!["accent"].ShouldBe("#000000");
         document.Components["row"].Elements[0].Color.ShouldBe("{$accent}");
         document.Elements[0].Parameters!["accent"].ShouldBe("#E53935");
+    }
+
+    [Fact]
+    public void Open_should_be_able_to_edit_the_color_picker_of_the_editor()
+    {
+        using var stream = typeof(EditorDocument).Assembly.GetManifestResourceStream("colorpicker.ui.json")!;
+        File.WriteAllText(_path, new StreamReader(stream).ReadToEnd());
+        var swatch = new SwatchModel(Color.White, true, () => { });
+        var button = ButtonModel.Panel(default, "Confirm", () => { });
+
+        _service.Open(_player.Object, _path, new ColorPickerModel("title", Color.White, true, [swatch], [swatch], [button]));
+
+        _surface.Handles.Any(x => !x.Destroyed && x.Applied[^1].Text == "Recently used").ShouldBeTrue();
+        _surface.Handles.Any(x => !x.Destroyed && x.Applied[^1].Text == "Confirm").ShouldBeTrue();
     }
 
     [Fact]

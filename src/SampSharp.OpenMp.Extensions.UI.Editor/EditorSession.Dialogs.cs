@@ -211,6 +211,9 @@ internal sealed partial class EditorSession
             case "visible":
                 ShowOptions(property, "Always", ScopeOf(property.Name).VisibleBindings);
                 return;
+            case "enabled":
+                ShowOptions(property, "Always", _document.VisibleBindings);
+                return;
             case "component":
                 ShowOptions(property, "None", _document.ComponentNames);
                 return;
@@ -263,9 +266,17 @@ internal sealed partial class EditorSession
 
         var list = new ListDialog("click", "OK", "Back");
 
+        // Only a button needs something to call.
+        var optional = property.Name == "click" && Element?.Type != "button";
+        if (optional)
+        {
+            methods = [string.Empty, .. methods];
+        }
+
         foreach (var method in methods)
         {
-            list.Add(method == current ? $"{method} (current)" : method);
+            var caption = method.Length == 0 ? "None" : method;
+            list.Add(method == (current ?? string.Empty) ? $"{caption} (current)" : caption);
         }
 
         ShowList(list, index => TryChange(() => _document.SetProperty(_selected, property.Name, methods[index])));
