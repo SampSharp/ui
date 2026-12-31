@@ -80,8 +80,13 @@ file these are:
 
 The model can also be a binding, such as `"{Vehicle}"`.
 
-A player can have at most 256 player text draws. A panel, line of text, sprite or preview uses one, a button or progress bar
-two.
+A progress bar fills to the right, and has a border and a dimmed background, like the classic SA-MP one. In code that is
+set with a `UiProgressBarStyle`, in a view file with `direction` (`Right`, `Left`, `Up` or `Down`), `border` (`[1.2, 2]`,
+or `[0, 0]` for none), `borderColor` and `background`. In a view file `value` is a number or a `{Property}`, and `max` is
+100 unless it is given.
+
+A player can have at most 256 player text draws. A panel, line of text, sprite or preview uses one, a button two and a
+progress bar up to three.
 
 ## Components and lists
 
@@ -130,6 +135,24 @@ The `model` of a view file decides which model it belongs to. A view is named by
 `shops/weapons`; names consist of letters, digits, spaces, `_`, `-` and `/`. `AddUiViewFiles` reads the files from a
 directory. To keep views elsewhere, such as in a database, register an `IUiViewStore` of your own. It is synchronous and
 called on the server thread. Outside the `Development` environment views are cached.
+
+Views can also be embedded in an assembly, so there are no files to deploy. These can only be read:
+
+```xml
+<EmbeddedResource Include="Views/**/*.ui.json" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+```
+
+```csharp
+services.AddUiViewResources(typeof(Startup).Assembly);
+```
+
+Several stores can be added. A view is read from the first one which has it, so files which are added before the resources
+replace the embedded views:
+
+```csharp
+services.AddUiViewFiles(directoryOfTheViews);
+services.AddUiViewResources(typeof(Startup).Assembly);
+```
 
 ## View files
 

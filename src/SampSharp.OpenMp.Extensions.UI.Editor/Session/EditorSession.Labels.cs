@@ -58,7 +58,7 @@ internal sealed partial class EditorSession
             "background" when Element?.Type is "button" => $"{color}, or a {{Property}}",
             "background" or "borderColor" or "box" or "outlineColor" => color,
             "border" => "width at the sides and height at the top and bottom, such as 1.2 2; 0 0 for none",
-            "value" => "a {Property} which is a number",
+            "value" => "a number, such as 75, or a {Property}",
             "source" => "a {Property} which is the model of the component, or a list of them",
             "count" or "columns" => "a whole number, such as 4",
             "max" or "height" or "letterWidth" or "zoom" => "a number, such as 12.5",

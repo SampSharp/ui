@@ -99,7 +99,7 @@ internal static class UiDocumentLoader<TModel> where TModel : class
                 break;
             case "progressBar":
                 var max = element.Max ?? 100;
-                var value = UiBindings<TModel>.Value(Required(element.Value, "value"), Convert.ToSingle, placeholders, _numbers);
+                var value = NumberValue(Required(element.Value, "value"), placeholders);
                 ui.ProgressBar(rect, model => value(model) / max, ColorValue(Required(element.Fill, "fill"), placeholders),
                     element.Background == null ? null : ParseColor(element.Background), visible, ProgressBarStyle(element));
                 break;
@@ -243,6 +243,18 @@ internal static class UiDocumentLoader<TModel> where TModel : class
     }
 
     // A model ID such as "411", or a binding such as "{Vehicle}".
+    private static Func<TModel, float> NumberValue(string value, UiPlaceholders? placeholders)
+    {
+        if (value.StartsWith('{'))
+        {
+            return UiBindings<TModel>.Value(value, Convert.ToSingle, placeholders, _numbers);
+        }
+
+        return float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && float.IsFinite(number)
+            ? _ => number
+            : throw new UiDocumentException($"\"{value}\" is not a number or a binding.");
+    }
+
     private static UiValue<TModel, int> ModelValue(string value, UiPlaceholders? placeholders)
     {
         if (value.StartsWith('{'))

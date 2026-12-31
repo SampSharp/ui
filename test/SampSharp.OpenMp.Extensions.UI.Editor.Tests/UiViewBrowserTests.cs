@@ -21,11 +21,16 @@ public sealed class UiViewBrowserTests : IDisposable
         _store = new UiFileViewStore(_directory);
         _store.Write("shops/main", $$"""{ "model": "{{typeof(BrowserModel).FullName}}", "elements": [] }""");
 
+        _service = Service(_store);
+    }
+
+    private UiEditorService Service(IUiViewStore store)
+    {
         var environment = new SampSharpEnvironment(GetType().Assembly, default, default, null!, Environments.Development);
         var services = new ServiceCollection().BuildServiceProvider();
         var models = new UiModels(services, [new UiModelAssembly(GetType().Assembly)]);
-        _service = new UiEditorService(_surface, _dialogs, environment, new UiEditorOptions(), TimeProvider.System,
-            new UiViewLibrary(_store, environment), models);
+        return new UiEditorService(_surface, _dialogs, environment, new UiEditorOptions(), TimeProvider.System,
+            new UiViewLibrary([store], environment), models);
     }
 
     public void Dispose()
@@ -117,6 +122,25 @@ public sealed class UiViewBrowserTests : IDisposable
         shown.ShouldContain(x => x.Text == "Hi {Name}");
         shown.ShouldContain(x => x.Text == "LD_SPAC:white" && x.Color == Color.White);
         shown.Count(x => x.Text == "{Title}").ShouldBe(3);
+    }
+
+    [Fact]
+    public void Browse_should_not_change_a_read_only_view()
+    {
+        var store = new Mock<IUiViewStore>();
+        store.Setup(x => x.GetNames()).Returns(["main"]);
+        store.Setup(x => x.Read("main")).Returns($$"""{ "model": "{{typeof(BrowserModel).FullName}}", "elements": [] }""");
+        var service = Service(store.Object);
+        service.Browse(_player.Object);
+
+        // There is no "New view", and the view only has "Open".
+        _dialogs.Dialog.ShouldBeOfType<TablistDialog>().Rows.Count.ShouldBe(1);
+        Pick(0);
+        _dialogs.Dialog.ShouldBeOfType<ListDialog>().Rows.Count.ShouldBe(1);
+        Pick(0);
+
+        _surface.Handles.Any(x => !x.Destroyed && x.Applied[^1].Text?.Contains("(read-only)", StringComparison.Ordinal) == true)
+            .ShouldBeTrue();
     }
 
     private void Pick(int row)

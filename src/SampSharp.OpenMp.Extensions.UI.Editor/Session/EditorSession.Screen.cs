@@ -43,39 +43,70 @@ internal sealed partial class EditorSession
 
     private ToolbarModel Toolbar(UiRect selected)
     {
-        ButtonModel[] elements = Buttons(
-                ("Prev", () => Select(_selected - 1)),
-                ("Next", () => Select(_selected + 1)),
-                ("Edit", ShowProperties),
-                ("Adjust", EnterMover),
-                ("Add", ShowAdd),
-                ("Copy", Duplicate),
-                ("Delete", ShowDelete));
-        ButtonModel[] file = Buttons(
-                ("Undo", _document.CanUndo ? Undo : null),
-                ("Redo", _document.CanRedo ? Redo : null),
-                ("Save", RequestSave),
-                _document.Scope.Component == null ? ("Close", RequestClose) : ("Back", LeaveComponent));
+        var count = _document.Elements.Count;
+        var selection = Element == null ? "No elements" : $"{Element.Type} {_selected + 1}/{count}";
 
-        var status = Element == null
-            ? "No elements, use Add"
-            : FormattableString.Invariant(
-                $"{_selected + 1}/{_document.Elements.Count} {Element.Type}: {selected.X} {selected.Y} {selected.Width} {selected.Height}");
+        var view = _file.Name;
+        if (_document.Scope.Component is { } component)
+        {
+            view = $"{view}: {component}";
+        }
+
+        if (_document.IsModified)
+        {
+            view += " *";
+        }
+
+        if (_file.Write == null)
+        {
+            view += " (read-only)";
+        }
+
+        if (Element != null)
+        {
+            view += FormattableString.Invariant($"    {selected.X} {selected.Y} {selected.Width} {selected.Height}");
+        }
+
         var help = Mode == EditorMode.Adjust
             ? KeyHelp()
             : "Click an element or a button. Esc: adjust with the keys";
 
-        if (_document.Scope.Component is { } component)
-        {
-            status = $"{component}: {status}";
-        }
-
-        return new ToolbarModel(elements, file, _document.IsModified ? status + " (unsaved)" : status, help);
+        return new ToolbarModel(
+            ButtonModel.Toolbar("<", () => Select(_selected - 1)),
+            ButtonModel.Toolbar(">", () => Select(_selected + 1)),
+            selection,
+            [
+                ButtonModel.Toolbar("Edit", ShowProperties),
+                ButtonModel.Toolbar("Adjust", EnterMover),
+                ButtonModel.Toolbar("Add", ShowAdd),
+                ButtonModel.Toolbar("Copy", Duplicate)
+            ],
+            ButtonModel.Toolbar("Delete", ShowDelete, new Color(110, 30, 30)),
+            [
+                ButtonModel.Toolbar("Undo", _document.CanUndo ? Undo : null),
+                ButtonModel.Toolbar("Redo", _document.CanRedo ? Redo : null)
+            ],
+            view,
+            [
+                SaveButton(),
+                _document.Scope.Component == null
+                    ? ButtonModel.Toolbar("Close", RequestClose)
+                    : ButtonModel.Toolbar("Back", LeaveComponent)
+            ],
+            help);
     }
 
-    private static ButtonModel[] Buttons(params (string Caption, Action? Click)[] buttons)
+    // Green while there is something to save.
+    private ButtonModel SaveButton()
     {
-        return [.. buttons.Select(x => ButtonModel.Toolbar(x.Caption, x.Click))];
+        if (_file.Write == null)
+        {
+            return ButtonModel.Panel("Save", null);
+        }
+
+        return _document.IsModified
+            ? ButtonModel.Toolbar("Save", RequestSave, new Color(30, 110, 40))
+            : ButtonModel.Panel("Save", null) with { Click = RequestSave };
     }
 
     // The client shows the key which the player has bound for each ~k~ name.
@@ -91,7 +122,7 @@ internal sealed partial class EditorSession
         string Modifier(Keys key, string name, string effect)
         {
             var text = $"+~k~~{name}~: {effect}.";
-            return (_held & key) != 0 ? $"~y~{text}~w~" : text;
+            return (_held & key) != 0 ? $"~y~{text}~s~" : text;
         }
     }
 

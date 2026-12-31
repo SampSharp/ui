@@ -42,7 +42,7 @@ internal sealed class UiEditorService(
         CheckAllowed();
 
         var library = Library;
-        _ = library.Store;
+        library.EnsureStore();
         Find(player)?.Close();
 
         new UiViewBrowser(player, dialogs, library, Models, (view, closed) => OpenView(player, view, closed)).Show();
@@ -64,14 +64,15 @@ internal sealed class UiEditorService(
     private void OpenView(Player player, string view, Action? closed)
     {
         var library = Library;
-        var json = library.Store.Read(view) ?? throw new UiDocumentException($"There is no view \"{view}\".");
+        var json = library.ReadJson(view) ?? throw new UiDocumentException($"There is no view \"{view}\".");
         var name = UiDocument.Parse(json).Model;
         var model = Models.Find(name) ??
                     throw new UiDocumentException($"There is no view model '{name}'. Mark the class with [UiModel].");
 
         var method = typeof(UiEditorService).GetMethod(nameof(Start), BindingFlags.Instance | BindingFlags.NonPublic)!
             .MakeGenericMethod(model);
-        var file = new EditorFile(view, x => library.Write(view, x), closed);
+        Action<string>? write = library.CanWrite(view) ? x => library.Write(view, x) : null;
+        var file = new EditorFile(view, write, closed);
 
         var (sample, placeholders) = Models.CreateSample(model);
         method.Invoke(this, BindingFlags.DoNotWrapExceptions, null, [player, file, json, sample, placeholders], null);

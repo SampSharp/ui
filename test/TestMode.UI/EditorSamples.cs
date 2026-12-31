@@ -65,10 +65,13 @@ internal static class EditorSamples
 
     private static ToolbarModel Toolbar()
     {
-        var elements = new[] { "Prev", "Next", "Edit", "Adjust", "Add", "Copy", "Delete" }.Select(ToolbarButton).ToList();
-        var file = new[] { "Undo", "Redo", "Save", "Close" }.Select(ToolbarButton).ToList();
-
-        return new ToolbarModel(elements, file, "1/3 panel: 100 100 50 50", "Click an element or a button. Esc: adjust with the keys");
+        return new ToolbarModel(ToolbarButton("<"), ToolbarButton(">"), "panel 1/3",
+            [.. new[] { "Edit", "Adjust", "Add", "Copy" }.Select(ToolbarButton)],
+            ToolbarButton("Delete"),
+            [ToolbarButton("Undo"), ToolbarButton("Redo")],
+            "hud    100 100 50 50",
+            [ToolbarButton("Save"), ToolbarButton("Close")],
+            "Click an element or a button. Esc: adjust with the keys");
     }
 
     private static ButtonModel Button(string caption)

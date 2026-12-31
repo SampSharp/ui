@@ -42,6 +42,19 @@ public class UiDocumentTests
     }
 
     [Theory]
+    [InlineData("\"25\"")]
+    [InlineData("25")]
+    public void Parse_should_accept_a_fixed_value_for_a_progress_bar(string value)
+    {
+        var view = UiView.Parse<Model>($$"""
+            { "elements": [ { "type": "progressBar", "rect": [0, 0, 100, 10], "value": {{value}}, "fill": "#FF0000", "border": [0, 0] } ] }
+            """);
+
+        view.Render(new Model())[2].TextSize.X.ShouldBe(25);
+    }
+
+    [Theory]
+    [InlineData("""{ "type": "progressBar", "rect": [0, 0, 1, 1], "value": "half", "fill": "#000000" }""")]
     [InlineData("""{ "type": "text", "rect": [0, 0, 1, 1], "text": "{Missing}" }""")]
     [InlineData("""{ "type": "text", "rect": [0, 0, 1, 1], "text": "{Health" }""")]
     [InlineData("""{ "type": "text", "rect": [0, 0, 1], "text": "a" }""")]

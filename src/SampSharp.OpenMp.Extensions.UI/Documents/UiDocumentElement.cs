@@ -11,7 +11,10 @@ internal sealed class UiDocumentElement
     public string? Visible { get; set; }
     public string? Color { get; set; }
     public string? Text { get; set; }
+
+    [JsonConverter(typeof(UiTextConverter))]
     public string? Value { get; set; }
+
     public float? Max { get; set; }
     public string? Fill { get; set; }
     public string? Background { get; set; }
@@ -21,7 +24,10 @@ internal sealed class UiDocumentElement
     public string? Caption { get; set; }
     public string? Click { get; set; }
     public string? Sprite { get; set; }
+
+    [JsonConverter(typeof(UiTextConverter))]
     public string? Model { get; set; }
+
     public float[]? Rotation { get; set; }
     public float? Zoom { get; set; }
     public int[]? VehicleColors { get; set; }
