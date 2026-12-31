@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using SampSharp.Entities;
 using SampSharp.Entities.SAMP;
@@ -35,6 +36,21 @@ public class UiDemoSystem : ISystem
     }
 
     // Sets the health, to try out bindings.
+    // The culture with which numbers and dates of views are formatted for this player, such as "nl-NL".
+    [PlayerCommand("uiculture")]
+    public void Culture(Player player, IUiService uiService, string name = "")
+    {
+        try
+        {
+            uiService.SetCulture(player, name.Length == 0 ? null : CultureInfo.GetCultureInfo(name));
+            player.SendClientMessage(Color.White, $"UI culture: {uiService.GetCulture(player).DisplayName}");
+        }
+        catch (CultureNotFoundException)
+        {
+            player.SendClientMessage(Color.Red, $"Unknown culture \"{name}\".");
+        }
+    }
+
     [PlayerCommand("hp")]
     public void Health(Player player, float health)
     {
@@ -63,6 +79,26 @@ public class UiDemoSystem : ISystem
         }
     }
 
+    // The panels of the editor are view files, so they can be edited. Without a name the color picker opens.
+    [PlayerCommand("uieditview")]
+    public void EditView(Player player, IUiEditorService editor, string view = "colorpicker")
+    {
+        if (!EditorSamples.Views.Contains(view))
+        {
+            player.SendClientMessage(Color.Red, $"Use one of: {string.Join(", ", EditorSamples.Views)}");
+            return;
+        }
+
+        try
+        {
+            EditorSamples.Open(editor, player, SourcePath($"../../src/SampSharp.OpenMp.Extensions.UI.Editor/Views/{view}.ui.json"), view);
+        }
+        catch (Exception e) when (e is UiDocumentException or IOException)
+        {
+            player.SendClientMessage(Color.Red, e.Message);
+        }
+    }
+
     // Every player of this test game mode may edit the HUD.
     [PlayerCommand("uiedit")]
     public void Edit(Player player, IUiEditorService editor)
@@ -83,10 +119,88 @@ public class UiDemoSystem : ISystem
         }
     }
 
-    // The source file, so saved changes end up in the project.
-    private static string HudPath([CallerFilePath] string source = "")
+    // Adding the component shows its view, destroying it closes the view.
+    [PlayerCommand("uistatus")]
+    public void Status(Player player)
     {
-        return Path.Combine(Path.GetDirectoryName(source)!, "hud.ui.json");
+        if (player.GetComponent<PlayerStatus>() is { } status)
+        {
+            status.Destroy();
+        }
+        else
+        {
+            player.AddComponent<PlayerStatus>().Health = player.Health;
+        }
+    }
+
+    [Timer(500)]
+    public void UpdateStatus(IEntityManager entities)
+    {
+        foreach (var status in entities.GetComponents<PlayerStatus>())
+        {
+            if (status.GetComponent<Player>() is { } player)
+            {
+                status.Health = player.Health;
+            }
+        }
+    }
+
+    // The folders and views of this game mode. Every player of this test game mode may edit them.
+    [PlayerCommand("uiviews")]
+    public void Views(Player player, IUiEditorService editor)
+    {
+        editor.Browse(player);
+    }
+
+    // The only view of the model, so it needs no name.
+    [PlayerCommand("uishop")]
+    public void Shop(Player player, IUiService uiService)
+    {
+        Show(player, () => uiService.Show(player, new ShopModel()));
+    }
+
+    // A view by its name.
+    [PlayerCommand("uiwelcome")]
+    public void Welcome(Player player, IUiService uiService)
+    {
+        Show(player, () => uiService.Show(player, "menus/welcome", new WelcomeModel(player.Name)));
+    }
+
+    private static void Show(Player player, Action show)
+    {
+        try
+        {
+            show();
+            player.SelectTextDraw(Color.Yellow);
+        }
+        catch (Exception e) when (e is UiDocumentException or IOException)
+        {
+            player.SendClientMessage(Color.Red, e.Message);
+        }
+    }
+
+    [PlayerCommand("uieditshop")]
+    public void EditShop(Player player, IUiEditorService editor)
+    {
+        try
+        {
+            editor.Open(player, SourcePath("views/shop.ui.json"), new ShopModel { Bought = 2 });
+        }
+        catch (Exception e) when (e is UiDocumentException or IOException)
+        {
+            player.SendClientMessage(Color.Red, e.Message);
+        }
+    }
+
+    // The source files, so saved changes end up in the project.
+    private static string HudPath()
+    {
+        return SourcePath("views/hud.ui.json");
+    }
+
+    private static string SourcePath(string file, [CallerFilePath] string source = "")
+    {
+        return Path.Combine(Path.GetDirectoryName(source)!, file);
     }
 
     [Timer(500)]
@@ -125,36 +239,30 @@ public class UiDemoSystem : ISystem
     }
 }
 
-public sealed class HudModel : UiViewModel
+[UiModel]
+public sealed partial class HudModel
 {
-    public bool LowHealth => Health < 30;
-
-    public bool ShowWarning
+    // The preview shows elements which are bound to the booleans.
+    [UiSample]
+    public static HudModel Sample()
     {
-        get;
-        set => SetProperty(ref field, value);
+        return new HudModel { Time = "12:34:56", Health = 25, ShowWarning = true };
     }
 
-    public string Time
-    {
-        get;
-        set => SetProperty(ref field, value);
-    } = string.Empty;
+    // What the buttons of the view files do.
+    public Action<Player> Heal { get; } = player => player.Health = 100;
 
-    public float Health
-    {
-        get;
-        set => SetProperty(ref field, value);
-    }
-
-    public void Heal(Player player)
-    {
-        player.Health = 100;
-    }
-
-    public void Close(UiInstance instance)
+    public Action<UiInstance> Close { get; } = instance =>
     {
         instance.Player.CancelSelectTextDraw();
         instance.Close();
-    }
+    };
+
+    public bool LowHealth => Health < 30;
+
+    public partial bool ShowWarning { get; set; }
+
+    public partial string Time { get; set; } = string.Empty;
+
+    public partial float Health { get; set; }
 }

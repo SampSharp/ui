@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SampSharp.Entities;
@@ -20,6 +21,13 @@ public class Startup : IEcsStartup
 
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
     {
+        // The source files, so that views which are saved in game end up in the project.
+        services.AddUiViewFiles(SourceDirectory());
+    }
+
+    private static string SourceDirectory([CallerFilePath] string source = "")
+    {
+        return Path.Combine(Path.GetDirectoryName(source)!, "views");
     }
 
     public void Configure(IEcsBuilder builder)

@@ -5,7 +5,7 @@ using Xunit;
 
 namespace SampSharp.Entities.SAMP.UI.Tests;
 
-public class UiCompositionTests
+public partial class UiCompositionTests
 {
     private readonly FakeSurface _surface = new();
     private readonly UiService _service;
@@ -84,15 +84,10 @@ public class UiCompositionTests
         public IReadOnlyList<Item> Items { get; } = items;
     }
 
-    private sealed class Item(string name) : UiViewModel
+    [UiObservable]
+    private sealed partial class Item(string name)
     {
-        private string _name = name;
-
-        public string Name
-        {
-            get => _name;
-            set => SetProperty(ref _name, value);
-        }
+        public partial string Name { get; set; } = name;
 
         public int Clicks { get; set; }
     }

@@ -72,9 +72,6 @@ public class UiDocumentTests
         public Color Fill { get; } = Color.Blue;
         public int Presses { get; private set; }
 
-        public void Press()
-        {
-            Presses++;
-        }
+        public Action Press => () => Presses++;
     }
 }

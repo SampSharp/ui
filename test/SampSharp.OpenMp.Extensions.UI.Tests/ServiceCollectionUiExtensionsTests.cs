@@ -12,6 +12,7 @@ public class ServiceCollectionUiExtensionsTests
     {
         var services = new ServiceCollection()
             .AddSingleton(Mock.Of<IWorldService>())
+            .AddSingleton(Mock.Of<IEntityManager>())
             .AddPlayerUi()
             .AddPlayerUi();
 

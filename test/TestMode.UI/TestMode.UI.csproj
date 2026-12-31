@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/SampSharp.OpenMp.Extensions.UI/SampSharp.OpenMp.Extensions.UI.csproj" />
+    <ProjectReference Include="../../src/SampSharp.OpenMp.Extensions.UI.Generators/SampSharp.OpenMp.Extensions.UI.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../src/SampSharp.OpenMp.Extensions.UI.Editor/SampSharp.OpenMp.Extensions.UI.Editor.csproj" />
   </ItemGroup>
 

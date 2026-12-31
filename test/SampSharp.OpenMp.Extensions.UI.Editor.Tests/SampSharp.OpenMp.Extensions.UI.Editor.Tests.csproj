@@ -16,4 +16,8 @@
     <ProjectReference Include="../../src/SampSharp.OpenMp.Extensions.UI.Editor/SampSharp.OpenMp.Extensions.UI.Editor.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../TestMode.UI/EditorSamples.cs" />
+  </ItemGroup>
+
 </Project>

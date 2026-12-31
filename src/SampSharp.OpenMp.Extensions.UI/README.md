@@ -11,13 +11,11 @@ context.UseEntities()
 ```
 
 ```csharp
-public class HudModel : UiViewModel
+[UiModel]
+public partial class HudModel
 {
-    public float Health
-    {
-        get;
-        set => SetProperty(ref field, value);
-    } = 100;
+    // Implemented by the source generator of this package.
+    public partial float Health { get; set; } = 100;
 }
 
 private static readonly UiView<HudModel> Hud = UiView.Create<HudModel>(ui => ui
@@ -30,7 +28,46 @@ instance.Model.Health = 50; // shown on the next server tick
 instance.Close();
 ```
 
-Models which do not implement `INotifyPropertyChanged` are shown again by calling `instance.Refresh()`.
+### Changes of a model
+
+A model needs no base class. In a partial class with `[UiModel]`, or `[UiObservable]` for models which are not a view
+model, a source generator implements the partial properties which have a setter, so that setting one shows the change.
+By hand this is `this.SetProperty(ref _field, value)`, or `this.NotifyChanged()` after changing something else. Models
+which implement `INotifyPropertyChanged` are followed too; anything else is shown again with `instance.Refresh()`.
+
+### Culture
+
+Views are formatted with `uiService.Culture`, which is the invariant culture unless you change it. A player can have a
+culture of their own; with `null` they follow the global one again:
+
+```csharp
+uiService.Culture = CultureInfo.GetCultureInfo("en-GB");
+uiService.SetCulture(player, CultureInfo.GetCultureInfo("nl-NL")); // "1,5" for this player
+uiService.SetCulture(player, null);
+```
+
+The culture is the current culture while a view is rendered, so it applies to the formats of view files, to the code of
+views and to properties of the model.
+
+### Models which are components
+
+A view model can be a `Component`. Adding it to a player shows its view from the [view store](#view-models-and-the-view-store),
+and destroying it closes the view:
+
+```csharp
+[UiModel]
+public sealed partial class PlayerStatus : Component
+{
+    public partial float Health { get; set; }
+}
+
+player.AddComponent<PlayerStatus>().Health = player.Health; // shown on the next server tick
+player.GetComponent<PlayerStatus>()?.Destroy();
+```
+
+If there are several views of the model, give the name: `[UiModel("hud/status")]`. With `AutoShow = false` it is only
+shown by code.
+
 Buttons can be clicked while the player is selecting text draws (`player.SelectTextDraw(color)`).
 
 In code, `Sprite` shows a sprite such as `LD_BEAT:chit`, and `PreviewModel` shows an object, skin or vehicle. In a view
@@ -65,15 +102,85 @@ private static readonly UiView<Shop> Shop = UiView.Create<Shop>(ui => ui
 - Changes of the model of a component are shown like those of the model of the view.
 - `Panel`, `Sprite` and `PreviewModel` take a `click` to become clickable, and like buttons an `enabled`.
 
+## View models and the view store
+
+A game mode can keep its views in a store, and then shows a view by its model. Mark the model with `[UiModel]`; the view
+models of the entry assembly are found automatically (add others with `AddUiModelsInAssembly`).
+
+```csharp
+services.AddUiViewFiles(directoryOfTheViews);
+```
+
+```csharp
+[UiModel]
+public sealed class ShopModel : UiViewModel
+{
+    // The example data which the editor shows. Without it the editor shows placeholders.
+    [UiSample]
+    public static ShopModel Sample() => new() { Bought = 2 };
+}
+```
+
+```csharp
+uiService.Show(player, new ShopModel());                       // the only view of ShopModel
+uiService.Show(player, "shops/weapons", new ShopModel());      // a view by its name
+```
+
+The `model` of a view file decides which model it belongs to. A view is named by its path without `.ui.json`, such as
+`shops/weapons`; names consist of letters, digits, spaces, `_`, `-` and `/`. `AddUiViewFiles` reads the files from a
+directory. To keep views elsewhere, such as in a database, register an `IUiViewStore` of your own. It is synchronous and
+called on the server thread. Outside the `Development` environment views are cached.
+
 ## View files
 
 A view can also be loaded from a `*.ui.json` file with `UiView.Parse<HudModel>(File.ReadAllText(path))`. Texts may contain
-properties of the model (`"Health: {Health:0}"`), `click` names a public method of the model which has no parameters or one
-`Player` or `UiInstance` parameter. See `test/TestMode.UI/hud.ui.json` for an example. Names are checked when
+properties of the model (`"Health: {Health:0}"`), `click` names a property of the model which holds what happens: an `Action`,
+`Action<Player>` or `Action<UiInstance>`. While it is `null` the element cannot be clicked. See `test/TestMode.UI/views/hud.ui.json` for an example. Names are checked when
 the file is loaded.
 
 In code, `UiTextStyle.BoxColor` puts a box behind a text; in a view file this is `"box":"#00000080"`. The box is as high as
 the lines of the text, which follows the letter height (`height`) rather than the height of the rectangle.
+
+A view file can have `components`, which elements of the type `include` or `repeat` show:
+
+```json
+{
+  "elements": [
+    {"type":"repeat","rect":[230,144,88,24],"component":"item","source":"{Items}","count":6,"columns":2}
+  ],
+  "components": {
+    "item": {"elements": [ {"type":"button","rect":[0,0,82,18],"background":"#1B5E20","caption":"{Name}","click":"Buy"} ]}
+  }
+}
+```
+
+- The elements of a component bind to the model in `source`, and have coordinates relative to the position of `rect`.
+- `include` shows one component; without `source` it uses the model of the view.
+- `repeat` shows one for each item of the list in `source`, at most `count` of them, in a grid of `columns` wide. The
+  width and height of `rect` are the size of a cell. Replace the list or call `Refresh` after changing its items.
+
+`click` names a property of the model which holds what happens: an `Action`, an `Action<Player>` or an `Action<UiInstance>`.
+While it is `null` the element cannot be clicked. Buttons need it; panels, sprites and preview models become clickable with
+it. `enabled` binds a boolean which also turns the click off, and the `color` of a button is that of its caption.
+
+A component can have parameters, with defaults. Its elements use them as `{$name}` in texts, colours, sprites, models and
+click actions, and each `include` or `repeat` element gives the values which differ:
+
+```json
+{
+  "elements": [
+    {"type":"include","rect":[10,10,60,16],"component":"button","parameters":{"caption":"Cancel"}}
+  ],
+  "components": {
+    "button": {
+      "parameters": {"caption":"OK"},
+      "elements": [ {"type":"button","rect":[0,0,60,16],"caption":"{$caption}","click":"Close"} ]
+    }
+  }
+}
+```
+
+A binding in a parameter refers to the model of the component.
 
 Each of the four values of `rect` is a number, or a binding to a numeric property such as `[10,20,"{BarWidth}",12]`.
 

@@ -29,7 +29,7 @@ internal sealed partial class EditorSession
     private static readonly string[] _rectNames = ["x", "y", "width", "height"];
 
     private readonly Player _player;
-    private readonly string _path;
+    private readonly EditorFile _file;
     private readonly EditorDocument _document;
     private readonly EditorScreen _screen;
     private readonly IDialogService _dialogs;
@@ -37,15 +37,16 @@ internal sealed partial class EditorSession
     private readonly Action<EditorSession> _closed;
     private readonly List<string> _recentColors;
     private int _selected;
+    private readonly Stack<int> _parents = new();
     private DateTimeOffset? _nextStep;
     private Keys _held;
     private Keys _previousKeys;
 
-    public EditorSession(Player player, string path, EditorDocument document, IUiSurface surface, IDialogService dialogs, TimeProvider time,
+    public EditorSession(Player player, EditorFile file, EditorDocument document, IUiSurface surface, IDialogService dialogs, TimeProvider time,
         List<string> recentColors, Action<EditorSession> closed)
     {
         _player = player;
-        _path = path;
+        _file = file;
         _document = document;
         _screen = new EditorScreen(surface, player);
         _dialogs = dialogs;
@@ -197,10 +198,15 @@ internal sealed partial class EditorSession
             return;
         }
 
-        var (left, top, width, height) = RectOf(Element);
+        var (left, top, width, height) = _document.LocalRectOf(Element);
+        var origin = _document.Scope.Cell;
         float[] values = resize
             ? [left, top, float.Clamp(width + x, 1, ScreenWidth), float.Clamp(height + y, 1, ScreenHeight)]
-            : [float.Clamp(left + x, 0, ScreenWidth - 1), float.Clamp(top + y, 0, ScreenHeight - 1), width, height];
+            :
+            [
+                float.Clamp(left + x, -origin.X, ScreenWidth - 1 - origin.X),
+                float.Clamp(top + y, -origin.Y, ScreenHeight - 1 - origin.Y), width, height
+            ];
 
         var first = resize ? 2 : 0;
         int[] changed = [.. new[] { x != 0 ? first : -1, y != 0 ? first + 1 : -1 }.Where(i => i >= 0)];
@@ -231,9 +237,9 @@ internal sealed partial class EditorSession
     private void SetRect(float[] values, int[] changed)
     {
         // Rounded, so that repeated small steps do not add up to values such as 100.29999.
-        _document.Change(document =>
+        _document.Change(elements =>
         {
-            var rect = document.Elements[_selected].Rect!;
+            var rect = elements[_selected].Rect!;
 
             foreach (var i in changed)
             {

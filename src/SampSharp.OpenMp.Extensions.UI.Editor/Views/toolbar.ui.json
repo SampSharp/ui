@@ -1,0 +1,17 @@
+{
+  "model": "SampSharp.Entities.SAMP.UI.Editor.ToolbarModel",
+  "elements": [
+    {"type":"panel","rect":[0,0,480,58],"color":"#000000C8"},
+    {"type":"repeat","rect":[7,3,67,13],"component":"button","source":"{Elements}","count":7,"columns":7},
+    {"type":"repeat","rect":[107.5,19,67,13],"component":"button","source":"{File}","count":4,"columns":4},
+    {"type":"text","rect":[4,36,472,8],"text":"{Status}","height":8,"align":"Center"},
+    {"type":"text","rect":[4,47,472,8],"text":"{Help}","height":8,"align":"Center"}
+  ],
+  "components": {
+    "button": {
+      "elements": [
+        {"type":"button","rect":[0,0,64,13],"color":"{CaptionColor}","background":"{Background}","caption":"{Caption}","click":"Click","height":9}
+      ]
+    }
+  }
+}

@@ -19,6 +19,17 @@ internal sealed class UiDocument
 
     public List<UiDocumentElement> Elements { get; set; } = [];
 
+    // The type of the items of a list, or null if the type is not one.
+    public static Type? ItemType(Type list)
+    {
+        return new[] { list }.Concat(list.GetInterfaces())
+            .FirstOrDefault(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IReadOnlyList<>))
+            ?.GetGenericArguments()[0];
+    }
+
+    // Parts which elements of the type "include" and "repeat" show, by name.
+    public Dictionary<string, UiDocumentComponent>? Components { get; set; }
+
     public static UiDocument Parse(string json)
     {
         try
@@ -30,6 +41,15 @@ internal sealed class UiDocument
             throw new UiDocumentException($"The view file is not valid: {e.Message}", e);
         }
     }
+}
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+internal sealed class UiDocumentComponent
+{
+    // The parameters of the component, with the values which are used when an element gives none.
+    public Dictionary<string, string>? Parameters { get; set; }
+
+    public List<UiDocumentElement> Elements { get; set; } = [];
 }
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -60,4 +80,15 @@ internal sealed class UiDocumentElement
     public float? LetterWidth { get; set; }
     public string? OutlineColor { get; set; }
     public bool? Proportional { get; set; }
+    public string? Component { get; set; }
+    public string? Source { get; set; }
+    public int? Count { get; set; }
+    public int? Columns { get; set; }
+    public string? Enabled { get; set; }
+    public Dictionary<string, string>? Parameters { get; set; }
+
+    public UiDocumentElement Copy()
+    {
+        return (UiDocumentElement)MemberwiseClone();
+    }
 }

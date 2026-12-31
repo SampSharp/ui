@@ -56,7 +56,7 @@ public static class UiView
     }
 
     /// <summary>
-    /// Creates a view from the content of a <c>*.ui.json</c> file. Properties and methods of the model which the file refers to
+    /// Creates a view from the content of a <c>*.ui.json</c> file. Properties of the model which the file refers to
     /// are looked up by name.
     /// </summary>
     /// <typeparam name="TModel">The type of the model.</typeparam>

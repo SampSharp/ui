@@ -204,6 +204,218 @@ public sealed class EditorSessionTests : IDisposable
     }
 
     [Fact]
+    public void Save_should_keep_the_components()
+    {
+        File.WriteAllText(_path, """
+            {
+              "elements": [ { "type": "include", "rect": [10, 10, 50, 10], "component": "row" } ],
+              "components": { "row": { "elements": [ { "type": "panel", "rect": [0, 0, 5, 5], "color": "#000000" } ] } }
+            }
+            """);
+        Open();
+        ClickButton("Delete");
+        _dialogs.Respond(new MessageDialogResponse(DialogResponse.LeftButton));
+        ClickButton("Undo");
+
+        Save();
+
+        var document = UiDocument.Parse(File.ReadAllText(_path));
+        document.Elements[0].Component.ShouldBe("row");
+        document.Components!["row"].Elements[0].Color.ShouldBe("#000000");
+    }
+
+    [Fact]
+    public void Open_should_make_every_cell_of_a_list_select_it()
+    {
+        File.WriteAllText(_path, """
+            {
+              "elements": [
+                { "type": "panel", "rect": [0, 0, 300, 300], "color": "#000000" },
+                { "type": "repeat", "rect": [10, 10, 50, 20], "component": "row", "source": "{Items}", "count": 5, "columns": 2 }
+              ],
+              "components": { "row": { "elements": [ { "type": "panel", "rect": [0, 0, 40, 15], "color": "#000000" } ] } }
+            }
+            """);
+
+        Open();
+
+        // Two columns and three rows.
+        _surface.Handles.Any(x => !x.Destroyed && x.Applied[^1].Selectable && x.Applied[^1].TextSize == new System.Numerics.Vector2(100, 60))
+            .ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("[100,100,50,50]", "[110,110,50,50]")]
+    [InlineData("[590,398,50,50]", "[580,388,50,50]")]
+    public void Copy_should_duplicate_the_selected_element_on_the_screen(string rect, string expected)
+    {
+        File.WriteAllText(_path, $$"""{ "elements": [ { "type": "panel", "rect": {{rect}}, "color": "#000000" } ] }""");
+        Open();
+
+        ClickButton("Copy");
+        Save();
+
+        var saved = File.ReadAllText(_path);
+        saved.ShouldContain(rect);
+        saved.ShouldContain(expected);
+        Session.Selected.ShouldBe(1);
+    }
+
+    [Fact]
+    public void Edit_component_should_change_the_component_relative_to_its_cell()
+    {
+        File.WriteAllText(_path, """
+            {
+              "elements": [ { "type": "repeat", "rect": [100, 50, 60, 20], "component": "row", "source": "{Items}", "count": 2 } ],
+              "components": { "row": { "elements": [ { "type": "panel", "rect": [0, 0, 40, 15], "color": "#000000" } ] } }
+            }
+            """);
+        Open();
+
+        ClickButton("Edit");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 6, null));
+        ClickButton("Copy");
+        ClickButton("Back");
+        Save();
+
+        var document = UiDocument.Parse(File.ReadAllText(_path));
+        document.Elements.Count.ShouldBe(1);
+        document.Components!["row"].Elements.Select(x => string.Join(' ', x.Rect!)).ShouldBe(["0 0 40 15", "10 10 40 15"]);
+    }
+
+    [Theory]
+    [InlineData(0, "include", null, "[10,20,50,15]")]
+    [InlineData(1, "repeat", "{Items}", "[10,20,52,17]")]
+    public void Make_component_should_replace_the_element(int use, string type, string? source, string rect)
+    {
+        File.WriteAllText(_path, """{ "elements": [ { "type": "panel", "rect": [10, 20, 50, 15], "color": "#000000" } ] }""");
+        Open();
+
+        ClickButton("Edit");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 5, null));
+        _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, "row"));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, use, null));
+        Save();
+
+        var document = UiDocument.Parse(File.ReadAllText(_path));
+        var element = document.Elements.ShouldHaveSingleItem();
+        element.Type.ShouldBe(type);
+        element.Source.ShouldBe(source);
+        $"[{string.Join(',', element.Rect!)}]".ShouldBe(rect);
+        string.Join(' ', document.Components!["row"].Elements[0].Rect!).ShouldBe("0 0 50 15");
+    }
+
+    [Fact]
+    public void Add_should_offer_the_existing_components()
+    {
+        File.WriteAllText(_path, """
+            {
+              "elements": [],
+              "components": { "row": { "elements": [ { "type": "panel", "rect": [0, 0, 50, 15], "color": "#000000" } ] } }
+            }
+            """);
+        Open();
+
+        ClickButton("Add");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 6, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 0, null));
+        Save();
+
+        var element = UiDocument.Parse(File.ReadAllText(_path)).Elements.ShouldHaveSingleItem();
+        element.Type.ShouldBe("include");
+        string.Join(' ', element.Rect!).ShouldBe("270 200 50 15");
+    }
+
+    [Fact]
+    public void Parameters_should_be_made_in_a_component_and_set_per_use()
+    {
+        File.WriteAllText(_path, """
+            {
+              "elements": [ { "type": "include", "rect": [10, 10, 50, 15], "component": "row" } ],
+              "components": { "row": { "elements": [ { "type": "panel", "rect": [0, 0, 50, 15], "color": "#000000" } ] } }
+            }
+            """);
+        Open();
+
+        ClickButton("Edit");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 4, null));
+        ClickButton("Edit");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 6, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 0, null));
+        _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, "accent"));
+        ClickButton("Back");
+        ClickButton("Edit");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 4, null));
+        ClickColor(Color.FromString("E53935", ColorFormat.RGB));
+        ClickButton("Confirm");
+        Save();
+
+        var document = UiDocument.Parse(File.ReadAllText(_path));
+        document.Components!["row"].Parameters!["accent"].ShouldBe("#000000");
+        document.Components["row"].Elements[0].Color.ShouldBe("{$accent}");
+        document.Elements[0].Parameters!["accent"].ShouldBe("#E53935");
+    }
+
+    [Theory]
+    [InlineData("colorpicker", "Recently used")]
+    [InlineData("assetpicker", "Search")]
+    [InlineData("rotator", "Rotation and zoom")]
+    [InlineData("mover", "Position")]
+    [InlineData("toolbar", "Delete")]
+    public void Open_should_be_able_to_edit_the_view_files_of_the_editor(string view, string text)
+    {
+        using var stream = typeof(EditorDocument).Assembly.GetManifestResourceStream($"{view}.ui.json")!;
+        File.WriteAllText(_path, new StreamReader(stream).ReadToEnd());
+
+        TestMode.UI.EditorSamples.Open(_service, _player.Object, _path, view);
+
+        _surface.Handles.Any(x => !x.Destroyed && x.Applied[^1].Visible && x.Applied[^1].Text == text).ShouldBeTrue();
+    }
+
+    // Saving rewrites the file, so it must stay loadable.
+    [Theory]
+    [InlineData("colorpicker")]
+    [InlineData("assetpicker")]
+    [InlineData("rotator")]
+    [InlineData("mover")]
+    [InlineData("toolbar")]
+    public void Save_should_keep_the_view_files_of_the_editor(string view)
+    {
+        using var stream = typeof(EditorDocument).Assembly.GetManifestResourceStream($"{view}.ui.json")!;
+        var json = new StreamReader(stream).ReadToEnd();
+        File.WriteAllText(_path, json);
+        TestMode.UI.EditorSamples.Open(_service, _player.Object, _path, view);
+
+        Save();
+
+        File.ReadAllText(_path).ReplaceLineEndings().ShouldBe(json.ReplaceLineEndings());
+    }
+
+    [Fact]
+    public void Add_should_remove_the_unused_components()
+    {
+        File.WriteAllText(_path, """
+            {
+              "elements": [ { "type": "include", "rect": [0, 0, 10, 10], "component": "outer" } ],
+              "components": {
+                "outer": { "elements": [ { "type": "include", "rect": [0, 0, 10, 10], "component": "inner" } ] },
+                "inner": { "elements": [] },
+                "left": { "elements": [] }
+              }
+            }
+            """);
+        Open();
+
+        ClickButton("Add");
+        // Six types and three components.
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 9, null));
+        _dialogs.Respond(new MessageDialogResponse(DialogResponse.LeftButton));
+        Save();
+
+        UiDocument.Parse(File.ReadAllText(_path)).Components!.Keys.ShouldBe(["outer", "inner"]);
+    }
+
+    [Fact]
     public void Close_should_ask_before_discarding_changes()
     {
         Open();
@@ -479,7 +691,8 @@ public sealed class EditorSessionTests : IDisposable
     private void ClickButton(string caption)
     {
         var alive = _surface.Handles.Where(x => !x.Destroyed).ToList();
-        var index = alive.FindIndex(x => x.Applied[^1].Text == caption);
+        // The buttons of the preview cannot be clicked, so they are not meant.
+        var index = alive.FindIndex(1, x => x.Applied[^1].Text == caption && alive[alive.IndexOf(x) - 1].Applied[^1].Selectable);
 
         Session.Click(alive[index - 1].Id);
     }
@@ -488,13 +701,11 @@ public sealed class EditorSessionTests : IDisposable
     {
         public float Health { get; } = 50;
 
-        public void Go()
-        {
-        }
+        public IReadOnlyList<Model> Items => [this];
 
-        public void Stop(Player player)
-        {
-        }
+        public Action Go => () => { };
+
+        public Action<Player> Stop => _ => { };
     }
 
     private sealed class FakeTime : TimeProvider
@@ -504,59 +715,6 @@ public sealed class EditorSessionTests : IDisposable
         public override DateTimeOffset GetUtcNow()
         {
             return Now;
-        }
-    }
-
-    private sealed class FakeDialogs : IDialogService
-    {
-        private Action<object>? _respond;
-
-        public void Show<TResponse>(Player player, IDialog<TResponse> dialog, Action<TResponse> responseHandler) where TResponse : struct
-        {
-            _respond = x => responseHandler((TResponse)x);
-        }
-
-        public Task<TResponse> ShowAsync<TResponse>(Player player, IDialog<TResponse> dialog) where TResponse : struct
-        {
-            throw new NotSupportedException();
-        }
-
-        public void Respond(object response)
-        {
-            var respond = _respond.ShouldNotBeNull();
-            _respond = null;
-            respond(response);
-        }
-    }
-
-    private sealed class FakeSurface : IUiSurface
-    {
-        public List<FakeHandle> Handles { get; } = [];
-
-        public IReadOnlyList<IUiHandle> Create(Player player, int count)
-        {
-            var created = Enumerable.Range(0, count).Select(_ => new FakeHandle()).ToList();
-            Handles.AddRange(created);
-            return created;
-        }
-    }
-
-    private sealed class FakeHandle : IUiHandle
-    {
-        public EntityId Id { get; } = EntityId.NewEntityId();
-
-        public List<UiPrimitive> Applied { get; } = [];
-
-        public bool Destroyed { get; private set; }
-
-        public void Apply(in UiPrimitive state, UiPrimitive? previous)
-        {
-            Applied.Add(state);
-        }
-
-        public void Destroy()
-        {
-            Destroyed = true;
         }
     }
 }

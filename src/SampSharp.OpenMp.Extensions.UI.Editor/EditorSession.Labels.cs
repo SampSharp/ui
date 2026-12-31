@@ -8,11 +8,16 @@ internal sealed partial class EditorSession
     {
         return property switch
         {
+            _ when property.Split('$') is [_, var parameter] => $"${parameter}",
+            "rect" when Element?.Type == "repeat" => "position and size of the first item",
             "rect" => "position and size",
+            "source" => "shown property",
+            "count" => "number of items",
+            "columns" => "items per row",
             "caption" => "button text",
             "color" => Element?.Type switch
             {
-                "text" => "text color",
+                "text" or "button" => "text color",
                 "sprite" or "previewModel" => "tint color",
                 _ => property
             },
@@ -21,6 +26,7 @@ internal sealed partial class EditorSession
             "max" => "maximum value",
             "click" => "on click",
             "visible" => "visible when",
+            "enabled" => "enabled when",
             "align" => "text alignment",
             "height" => "letter height",
             "letterWidth" => "letter width",
@@ -49,6 +55,8 @@ internal sealed partial class EditorSession
             "background" when Element?.Type is "button" => $"{color}, or a {{Property}}",
             "background" or "box" or "outlineColor" => color,
             "value" => "a {Property} which is a number",
+            "source" => "a {Property} which is the model of the component, or a list of them",
+            "count" or "columns" => "a whole number, such as 4",
             "max" or "height" or "letterWidth" or "zoom" => "a number, such as 12.5",
             "outline" or "shadow" => "a whole number, such as 1",
             "sprite" => "library:name, such as LD_BEAT:chit, which may contain {Property}",

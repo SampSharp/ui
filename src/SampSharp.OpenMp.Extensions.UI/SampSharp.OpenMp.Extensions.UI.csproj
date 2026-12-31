@@ -9,6 +9,12 @@
     <PackageReference Include="SampSharp.OpenMp.Entities" />
   </ItemGroup>
 
+  <!-- The source generator is shipped as part of this package. -->
+  <ItemGroup>
+    <ProjectReference Include="../SampSharp.OpenMp.Extensions.UI.Generators/SampSharp.OpenMp.Extensions.UI.Generators.csproj" ReferenceOutputAssembly="false" />
+    <None Include="$(BaseOutputPath)../SampSharp.OpenMp.Extensions.UI.Generators/$(Configuration)/netstandard2.0/SampSharp.OpenMp.Extensions.UI.Generators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="SampSharp.OpenMp.Extensions.UI.Tests" />
     <InternalsVisibleTo Include="SampSharp.OpenMp.Extensions.UI.Editor" />

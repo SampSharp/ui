@@ -37,46 +37,35 @@ internal sealed partial class EditorSession
         // A swatch of the color from before; hidden for "none" and bindings.
         var previous = was.StartsWith('#') ? ParseColor(was) : (Color?)null;
 
-        var palette = _palette
-            .Select((x, i) => Swatch(new UiRect(11 + i % 8 * 34, 22 + i / 8 * 22, 30, 18), x))
-            .ToList();
+        // Marked in the palette, or otherwise among the recent colors.
+        var palette = _palette.Select(x => Swatch(x, x == _pickedColor)).ToList();
         var recent = Enumerable.Range(0, MaxRecentColors)
-            .Select(i => new UiRect(11 + i * 34, 128, 30, 18))
-            .Select((rect, i) => i < _recentColors.Count
-                ? Swatch(rect, _recentColors[i])
-                : new AreaModel(rect, new Color(255, 255, 255, 20), null))
+            .Select(i => i < _recentColors.Count
+                ? Swatch(_recentColors[i], _recentColors[i] == _pickedColor && !_palette.Contains(_pickedColor))
+                : new SwatchModel(new Color(255, 255, 255, 20), false, null))
             .ToList();
-
-        var marked = _pickedColor == null
-            ? default
-            : _palette.Contains(_pickedColor)
-                ? palette[Array.IndexOf(_palette, _pickedColor)].Rect
-                : _recentColors.Contains(_pickedColor)
-                    ? recent[_recentColors.IndexOf(_pickedColor)].Rect
-                    : default;
 
         List<ButtonModel> buttons =
         [
-            ButtonModel.Panel(new UiRect(11, 170, 62, 16), "Confirm", _pickedColor == null ? null : ConfirmColor),
-            ButtonModel.Panel(new UiRect(80, 170, 62, 16), "Custom",
+            ButtonModel.Panel("Confirm", _pickedColor == null ? null : ConfirmColor),
+            ButtonModel.Panel("Custom",
                 () => ShowPropertyInput(property, () => EnterPointerMode(EditorMode.ColorPicker))),
-            ButtonModel.Panel(new UiRect(149, 170, 62, 16), "Back", EnterCursor)
+            ButtonModel.Panel("Back", EnterCursor)
         ];
 
         if (IsOptionalColor(property.Name))
         {
-            buttons.Add(ButtonModel.Panel(new UiRect(218, 170, 62, 16), "None", () => PickColor(string.Empty)));
+            buttons.Add(ButtonModel.Panel("None", () => PickColor(string.Empty)));
         }
 
-        var model = new ColorPickerModel(title, previous ?? default, _pickedColor != null && previous != null, palette, recent,
-            new MarkerModel(marked), buttons);
+        var model = new ColorPickerModel(title, previous ?? default, _pickedColor != null && previous != null, palette, recent, buttons);
 
         return (preview, EditorViews.ColorPicker(model, PanelPosition(20, 330, 110)));
     }
 
-    private AreaModel Swatch(UiRect rect, string value)
+    private SwatchModel Swatch(string value, bool marked)
     {
-        return new AreaModel(rect, ParseColor(value), () => PickColor(value));
+        return new SwatchModel(ParseColor(value), marked, () => PickColor(value));
     }
 
     private static Color ParseColor(string value)
@@ -87,8 +76,10 @@ internal sealed partial class EditorSession
 
     private bool IsOptionalColor(string name)
     {
+        // Without a value a parameter has its default.
         return name switch
         {
+            _ when name.Contains('$') => true,
             "fill" => false,
             "background" => Element?.Type == "previewModel",
             "color" => Element?.Type != "panel",

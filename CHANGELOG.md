@@ -8,4 +8,12 @@ First version.
 - Only changed text draws are sent again.
 - Views can be loaded from `*.ui.json` files.
 - First version of the in-game editor.
-- Views can contain other views: components, lists and content which is chosen while running. The editor is built with them.
+- Views can contain other views: components, lists and content which is chosen while running. The editor is built with them, its panels and toolbar from view files which it can edit itself.
+- View files can have components with parameters, shown once or for each item of a list.
+- Click actions of view files are properties of the model: an `Action`, `Action<Player>` or `Action<UiInstance>`.
+- View models are marked with `[UiModel]`; a view store (files, or your own) lets code show a view by its model or name.
+- Models need no base class, so they can be components; a component of a player shows its view by itself.
+- A source generator implements the partial properties of models.
+- Views are formatted with a global culture (invariant by default) or one of the player.
+- The editor has a browser of the folders and views, in which new views can be created.
+- Views of models without example data are shown in the editor with placeholders.

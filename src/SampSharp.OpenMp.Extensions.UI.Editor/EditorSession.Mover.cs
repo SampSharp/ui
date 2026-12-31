@@ -26,7 +26,7 @@ internal sealed partial class EditorSession
 
     private (UiPrimitive[], UiContent) BuildMover()
     {
-        var selected = Element == null ? default : RectOf(Element);
+        var selected = Element == null ? default : BoundsOf(Element);
         const float top = 140;
 
         // The panel moves to the other side when the element gets under it, unless that side covers as much of it.
@@ -36,33 +36,27 @@ internal sealed partial class EditorSession
             _moverLeft = other;
         }
 
-        const float center = 110;
-        const float middle = 68;
         var step = _moveSteps[_moveStep];
 
-        ButtonModel[] buttons =
-        [
-            MoveButton(new UiRect(center - 25, middle - 30, 50, 18), "Up", 0, -step),
-            MoveButton(new UiRect(center - 25, middle + 18, 50, 18), "Down", 0, step),
-            MoveButton(new UiRect(center - 82, middle - 6, 50, 18), "Left", -step, 0),
-            MoveButton(new UiRect(center + 32, middle - 6, 50, 18), "Right", step, 0),
-            ButtonModel.Panel(new UiRect(center - 25, middle - 6, 50, 18), _resizing ? "Size" : "Move", () =>
+        var panel = new MoverPanelModel(Element?.Rect == null ? string.Empty : string.Join(' ', Element.Rect),
+            _resizing ? "Size: left/right width, up/down height" : "Position",
+            MoveButton("Up", 0, -step),
+            MoveButton("Down", 0, step),
+            MoveButton("Left", -step, 0),
+            MoveButton("Right", step, 0),
+            ButtonModel.Panel(_resizing ? "Size" : "Move", () =>
             {
                 _resizing = !_resizing;
                 Render();
             }),
-            ButtonModel.Panel(new UiRect(8, 116, 60, 16), "Keys", EnterAdjust),
-            ButtonModel.Panel(new UiRect(74, 116, 72, 16), FormattableString.Invariant($"Step: {step}"), () =>
+            ButtonModel.Panel("Keys", EnterAdjust),
+            ButtonModel.Panel(FormattableString.Invariant($"Step: {step}"), () =>
             {
                 _moveStep = (_moveStep + 1) % _moveSteps.Length;
                 Render();
             }),
-            ButtonModel.Panel(new UiRect(152, 116, 60, 16), "Done", EnterCursor)
-        ];
-
-        var panel = new MoverPanelModel(Element?.Rect == null ? string.Empty : string.Join(' ', Element.Rect),
-            _resizing ? "Size: left/right width, up/down height" : "Position", buttons);
-        var model = new MoverModel(new OutlineModel(selected, Color.Red, Element != null), panel, new Vector2(_moverLeft, top));
+            ButtonModel.Panel("Done", EnterCursor));
+        var model = new MoverModel(new OutlineModel(selected, Color.Red, Element != null), CellOutline(), panel, new Vector2(_moverLeft, top));
 
         return (_document.Preview, UiContent.Of(EditorViews.Mover, model));
 
@@ -74,8 +68,8 @@ internal sealed partial class EditorSession
         }
     }
 
-    private ButtonModel MoveButton(UiRect rect, string caption, float x, float y)
+    private ButtonModel MoveButton(string caption, float x, float y)
     {
-        return ButtonModel.Panel(rect, caption, () => Adjust(x, y, _resizing));
+        return ButtonModel.Panel(caption, () => Adjust(x, y, _resizing));
     }
 }

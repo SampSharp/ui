@@ -14,7 +14,7 @@ Make text draws manageable: no manual letter sizes, alignment quirks, click boxe
 | MVVM | Here |
 |---|---|
 | View | `UiView<TModel>`: immutable, shared by all players |
-| View model | any class; `UiViewModel` / `INotifyPropertyChanged` updates automatically |
+| View model | any class, such as a component; partial properties or `SetProperty` update automatically |
 | Binding | `Func<TModel, TValue>` |
 | Command | click callback which receives the `UiInstance<TModel>` |
 
@@ -60,8 +60,28 @@ on top of it. Buttons, the outline and the cells of the pickers are components.
 
 Next steps, not built yet:
 
-1. Components and lists in `*.ui.json` files (`"type":"include"` and `"type":"repeat"`).
-2. The panels of the editor as `*.ui.json` files, so the editor can edit itself.
+1. Sharing components between view files.
+2. The outline and the clickable areas over the edited view are still code, as their number follows the elements. The
+   panels and the toolbar are the view files in `Views`.
+
+## Views and their models
+
+A view file names its model, so a store can list which views there are of a model. View models are found like systems, by
+scanning for `[UiModel]`, and provide their own example data with `[UiSample]`.
+
+The store is an interface so that views can be kept somewhere else than in files. It is synchronous, which keeps showing a
+view and the editor simple, but a database implementation blocks the server thread; an implementation can keep a copy in
+memory.
+
+Click actions are `Action` properties rather than methods, so a model decides when an element can be clicked (a `null`
+action) and the file only binds a property.
+
+## Change detection and components
+
+Models have no base class, so that they can be a `Component`. Changes are reported with extension methods, which a source
+generator calls in the partial properties of models; the generator is part of the library package.
+
+The ECS has no event for a component which is added, so the components of view models are looked up every tick.
 
 ## Open questions
 

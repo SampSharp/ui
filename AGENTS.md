@@ -11,10 +11,13 @@
 - `src/SampSharp.OpenMp.Extensions.UI`:
   - `UiView` and `UiViewBuilder` define views; `UiPrimitive` translates rectangles into text draw properties.
   - `UiContent` and `UiFrame` are how views contain other views.
+  - `UiModelExtensions` reports changes of models; `UiComponentViews` shows the views of model components; `IUiViewStore` and
+    `UiViewLibrary` keep views.
   - `UiInstance` compares rendered primitives and applies the differences; `UiService` and `UiSystem` manage them.
   - `UiDocument`, `UiDocumentLoader` and `UiBindings` load `*.ui.json` files.
+- `src/SampSharp.OpenMp.Extensions.UI.Generators`: the source generator for partial properties, shipped in the library package.
 - `src/SampSharp.OpenMp.Extensions.UI.Editor`: `EditorSession` is the editor of one player (partial: input in `EditorSession.cs`, the other
-  files per part of the screen), `EditorViews` the layout of everything it shows, built with the library itself, and `EditorDocument`
+  files per part of the screen), `EditorViews` the layout of everything it shows, built with the library itself (and `Views/*.ui.json`), and `EditorDocument`
   the file being edited.
 - `test/<project>.Tests`: xUnit v3 and Shouldly.
 - `test/TestMode.UI`: a game mode to try the views with a client.

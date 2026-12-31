@@ -1,9 +1,10 @@
 namespace SampSharp.Entities.SAMP.UI;
 
-internal sealed class UiSystem(UiService uiService) : ITickingSystem
+internal sealed class UiSystem(UiService uiService, UiComponentViews components) : ITickingSystem
 {
     public void Tick()
     {
+        components.Update();
         uiService.Flush();
     }
 
@@ -16,6 +17,6 @@ internal sealed class UiSystem(UiService uiService) : ITickingSystem
     [Event]
     public void OnPlayerDisconnect(Player player, DisconnectReason _)
     {
-        uiService.CloseAll(player);
+        uiService.Remove(player);
     }
 }
