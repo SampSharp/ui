@@ -35,10 +35,36 @@ With the demo HUD: the letter size, left aligned text, centred captions, the lay
 Not verified yet: right aligned text, and the drawing order between several views shown at once, as freed IDs can put a
 new view below an older one.
 
+## Composition
+
+A view can contain other views. This is how components and lists work, and what the editor is built with.
+
+| Feature | Use |
+|---|---|
+| `Include` | a component: a view with its own model, placed at an offset |
+| `Repeat` | a list: one component per item, for a fixed number of slots |
+| `Slot` | content which is chosen while running: any view and model, for at most a number of text draws |
+| `Bind` | binds a value, including the rectangle, without a cast |
+
+- `Include` and `Repeat` are `Slot`s. A slot has a fixed number of text draws, so primitives keep their index and drawing
+  order; unused ones are hidden. Paging is up to the model.
+- A component uses coordinates relative to its own origin.
+- Clicking an element of a component calls it with a `UiInstance` of the model of the component. Closing or refreshing that
+  instance affects the whole view.
+- A change of the model of a component updates the view, like a change of the model of the view.
+
+## The editor as a user of the library
+
+Every part of the editor is a view: the edited view is a slot which is not interactive, with the toolbar or a panel in a slot
+on top of it. Buttons, the outline and the cells of the pickers are components.
+
+Next steps, not built yet:
+
+1. Components and lists in `*.ui.json` files (`"type":"include"` and `"type":"repeat"`).
+2. The panels of the editor as `*.ui.json` files, so the editor can edit itself.
+
 ## Open questions
 
 - Layout containers (stack, grid, anchoring) instead of absolute rectangles.
-- Lists bound to a collection, with paging, within the limit of 256 text draws.
-- Model previews and other sprites as elements.
 - Global text draws for views which are identical for everyone.
 - The editor: see [EDITOR.md](EDITOR.md).

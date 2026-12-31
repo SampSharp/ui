@@ -20,8 +20,6 @@ internal sealed partial class EditorSession
 {
     private const int MaxTextDraws = 256;
 
-    // The outline and the toolbar.
-    private const int ChromeTextDraws = 27;
     private const float ScreenWidth = 640;
     private const float ScreenHeight = 448;
 

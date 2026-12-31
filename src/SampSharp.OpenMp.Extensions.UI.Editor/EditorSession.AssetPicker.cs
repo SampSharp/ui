@@ -6,9 +6,6 @@ internal sealed partial class EditorSession
     private const int Columns = 6;
     private const int PageSize = Columns * 4;
 
-    // The panel, the title, the cells, the marker and the buttons.
-    private const int AssetTextDraws = 2 + PageSize * 2 + 4 + 10;
-
     private (string Value, string Name)[] _matches = [];
     private int _page;
 
@@ -64,53 +61,37 @@ internal sealed partial class EditorSession
         });
     }
 
-    private List<(UiPrimitive, Action?)> BuildAssetPicker()
+    private (UiPrimitive[], UiContent) BuildAssetPicker()
     {
-        var items = new List<(UiPrimitive, Action?)>();
         var preview = _pickedColor == null ? _document.Preview : _document.PreviewWith(_selected, (_pickerProperty.Name, _pickedColor));
-        AddPreview(items, preview, AssetTextDraws);
-
-        var left = PanelLeft(20, 330);
-        const float top = 90;
+        var property = _pickerProperty;
         var pages = (_matches.Length + PageSize - 1) / PageSize;
-
-        AddPanel(items, new UiRect(left, top, 290, 240));
-
-        var name = _pickedColor == null ? _pickerProperty.Value ?? "none" : _matches.First(x => x.Value == _pickedColor).Name;
-        AddLabel(items, new UiRect(left + 5, top + 6, 280, 9), $"{name} ({_page + 1}/{pages})");
-
+        var name = _pickedColor == null ? property.Value ?? "none" : _matches.First(x => x.Value == _pickedColor).Name;
         UiRect marked = default;
 
-        for (var i = 0; i < PageSize; i++)
+        var cells = Enumerable.Range(0, PageSize).Select(i =>
         {
-            var rect = new UiRect(left + 11 + i % Columns * 45.5f, top + 22 + i / Columns * 47, 41, 43);
+            var rect = new UiRect(11 + i % Columns * 45.5f, 22 + i / Columns * 47, 41, 43);
             var index = _page * PageSize + i;
             var value = index < _matches.Length ? _matches[index].Value : null;
-            Action? click = value == null ? null : () => PickColor(value);
 
             marked = value != null && value == _pickedColor ? rect : marked;
-            items.Add((UiPrimitive.Rectangle(rect, new Color(70, 70, 90), value != null), null));
+            return new CellModel(rect, value, property.Name == "sprite", value == null ? null : () => PickColor(value));
+        }).ToList();
 
-            var cell = _pickerProperty.Name == "sprite"
-                ? UiPrimitive.Sprite(rect, value, Color.White, value != null)
-                : UiPrimitive.Preview(rect, value == null ? 0 : int.Parse(value, System.Globalization.CultureInfo.InvariantCulture),
-                    new UiPreviewOptions { Background = new Color(70, 70, 90) }, Color.White, value != null);
+        const float top = 216;
+        ButtonModel[] buttons =
+        [
+            ButtonModel.Panel(new UiRect(11, top, 50, 16), "Prev", pages > 1 ? () => TurnPage(-1, pages) : null),
+            ButtonModel.Panel(new UiRect(65, top, 50, 16), "Next", pages > 1 ? () => TurnPage(1, pages) : null),
+            ButtonModel.Panel(new UiRect(119, top, 50, 16), "Search", () => ShowSearch(property)),
+            ButtonModel.Panel(new UiRect(173, top, 50, 16), "Back", EnterCursor),
+            ButtonModel.Panel(new UiRect(227, top, 52, 16), "Confirm", _pickedColor == null ? null : ConfirmColor)
+        ];
 
-            items.Add((cell with { Selectable = value != null }, click));
-        }
+        var model = new AssetPickerModel($"{name} ({_page + 1}/{pages})", cells, new MarkerModel(marked), buttons);
 
-        AddMarker(items, marked);
-
-        const float buttons = top + 216;
-        var property = _pickerProperty;
-
-        AddPickerButton(items, new UiRect(left + 11, buttons, 50, 16), "Prev", pages > 1 ? () => TurnPage(-1, pages) : null);
-        AddPickerButton(items, new UiRect(left + 65, buttons, 50, 16), "Next", pages > 1 ? () => TurnPage(1, pages) : null);
-        AddPickerButton(items, new UiRect(left + 119, buttons, 50, 16), "Search", () => ShowSearch(property));
-        AddPickerButton(items, new UiRect(left + 173, buttons, 50, 16), "Back", EnterCursor);
-        AddPickerButton(items, new UiRect(left + 227, buttons, 52, 16), "Confirm", _pickedColor == null ? null : ConfirmColor);
-
-        return items;
+        return (preview, EditorViews.AssetPicker(model, PanelPosition(20, 330, 90)));
     }
 
     private void TurnPage(int direction, int pages)

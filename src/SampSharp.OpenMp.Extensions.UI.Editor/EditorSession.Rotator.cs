@@ -5,9 +5,6 @@ namespace SampSharp.Entities.SAMP.UI.Editor;
 // Buttons which turn and zoom a model preview. The change is shown, but not applied until it is confirmed.
 internal sealed partial class EditorSession
 {
-    // The panel, the title, four rows of a label and two buttons, and four buttons.
-    private const int RotatorTextDraws = 2 + 4 * 5 + 4 * 2;
-
     private static readonly int[] _angleSteps = [15, 45, 1, 5];
     private readonly float[] _angles = new float[3];
     private float _zoom;
@@ -35,43 +32,32 @@ internal sealed partial class EditorSession
         ];
     }
 
-    private List<(UiPrimitive, Action?)> BuildRotator()
+    private (UiPrimitive[], UiContent) BuildRotator()
     {
-        var items = new List<(UiPrimitive, Action?)>();
         var preview = _document.PreviewWith(_selected, RotatorChanges());
-        AddPreview(items, preview, RotatorTextDraws);
 
-        var left = PanelLeft(40, 380);
-        const float top = 130;
-
-        AddPanel(items, new UiRect(left, top, 220, 150));
-        AddLabel(items, new UiRect(left + 5, top + 6, 210, 9), "Rotation and zoom");
-
-        var step = _angleSteps[_angleStep];
-
-        for (var i = 0; i < 4; i++)
+        var rows = Enumerable.Range(0, 4).Select(axis =>
         {
-            var axis = i;
-            var y = top + 22 + i * 21;
             var label = axis < 3
                 ? FormattableString.Invariant($"{"XYZ"[axis]}: {_angles[axis]}")
                 : FormattableString.Invariant($"zoom: {_zoom}");
 
-            AddLabel(items, new UiRect(left + 10, y + 4, 90, 9), label);
-            AddPickerButton(items, new UiRect(left + 110, y, 45, 16), "-", () => Turn(axis, -1));
-            AddPickerButton(items, new UiRect(left + 165, y, 45, 16), "+", () => Turn(axis, 1));
-        }
+            return new RotatorRowModel(label, () => Turn(axis, -1), () => Turn(axis, 1));
+        }).ToList();
 
-        AddPickerButton(items, new UiRect(left + 10, top + 108, 95, 16), $"Step: {step}", () =>
-        {
-            _angleStep = (_angleStep + 1) % _angleSteps.Length;
-            Render();
-        });
-        AddPickerButton(items, new UiRect(left + 115, top + 108, 95, 16), "Custom", ShowRotationInput);
-        AddPickerButton(items, new UiRect(left + 10, top + 129, 95, 16), "Back", EnterCursor);
-        AddPickerButton(items, new UiRect(left + 115, top + 129, 95, 16), "Confirm", ConfirmRotation);
+        ButtonModel[] buttons =
+        [
+            ButtonModel.Panel(new UiRect(10, 108, 95, 16), $"Step: {_angleSteps[_angleStep]}", () =>
+            {
+                _angleStep = (_angleStep + 1) % _angleSteps.Length;
+                Render();
+            }),
+            ButtonModel.Panel(new UiRect(115, 108, 95, 16), "Custom", ShowRotationInput),
+            ButtonModel.Panel(new UiRect(10, 129, 95, 16), "Back", EnterCursor),
+            ButtonModel.Panel(new UiRect(115, 129, 95, 16), "Confirm", ConfirmRotation)
+        ];
 
-        return items;
+        return (preview, EditorViews.Rotator(new RotatorModel(rows, buttons), PanelPosition(40, 380, 130)));
     }
 
     // Typed angles are shown in the rotator, where they are still to be confirmed.

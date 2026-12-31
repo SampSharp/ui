@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace SampSharp.Entities.SAMP.UI;
 
 /// <summary>
@@ -7,140 +9,228 @@ namespace SampSharp.Entities.SAMP.UI;
 public sealed class UiViewBuilder<TModel> where TModel : class
 {
     private readonly List<UiElement<TModel>> _elements = [];
-    private Func<TModel, UiRect>? _nextRect;
-    private bool _nextHeightFollowsRect;
 
     internal UiViewBuilder()
     {
     }
 
     /// <summary>
-    /// Adds a filled rectangle.
+    /// Creates a value which is bound to the model, for example <c>ui.Bind(x => x.Area)</c>.
     /// </summary>
-    public UiViewBuilder<TModel> Panel(UiRect rect, UiValue<TModel, Color> color, Func<TModel, bool>? visible = null)
+    public UiValue<TModel, TValue> Bind<TValue>(Func<TModel, TValue> binding)
     {
-        var area = Area(rect);
+        return binding;
+    }
 
-        _elements.Add(new UiElement<TModel>(1,
-            (model, target) => target[0] = UiPrimitive.Rectangle(area.Get(model), color.Get(model), visible?.Invoke(model) ?? true)));
-        return this;
+    /// <summary>
+    /// Adds a filled rectangle. With <paramref name="click" /> it can be clicked, except while <paramref name="enabled" /> is false.
+    /// </summary>
+    public UiViewBuilder<TModel> Panel(UiValue<TModel, UiRect> rect, UiValue<TModel, Color> color, Func<TModel, bool>? visible = null,
+        Action<UiInstance<TModel>>? click = null, Func<TModel, bool>? enabled = null)
+    {
+        return Add(1, (model, frame) =>
+        {
+            var primitive = UiPrimitive.Rectangle(frame.Place(rect.Get(model)), color.Get(model), visible?.Invoke(model) ?? true);
+            Clickable(frame, model, 0, primitive, enabled?.Invoke(model) ?? true ? click : null);
+        });
     }
 
     /// <summary>
     /// Adds a line of text. The text is hidden while it is empty.
     /// </summary>
-    public UiViewBuilder<TModel> Text(UiRect rect, UiValue<TModel, string> text, UiTextStyle? style = null,
+    public UiViewBuilder<TModel> Text(UiValue<TModel, UiRect> rect, UiValue<TModel, string> text, UiTextStyle? style = null,
         UiValue<TModel, Color>? color = null, Func<TModel, bool>? visible = null)
+    {
+        return Text(rect, text, style, color, visible, false);
+    }
+
+    // The letter height of a text without one in a view file follows its rectangle, also when that is bound.
+    internal UiViewBuilder<TModel> Text(UiValue<TModel, UiRect> rect, UiValue<TModel, string> text, UiTextStyle? style,
+        UiValue<TModel, Color>? color, Func<TModel, bool>? visible, bool heightFollowsRect)
     {
         style ??= new UiTextStyle();
         var textColor = color ?? Color.White;
-        var heightFollowsRect = _nextHeightFollowsRect;
-        var area = Area(rect);
 
-        _elements.Add(new UiElement<TModel>(1, (model, target) =>
+        return Add(1, (model, frame) =>
         {
-            var at = area.Get(model);
+            var at = frame.Place(rect.Get(model));
             var textStyle = heightFollowsRect ? style with { Height = at.Height } : style;
 
-            target[0] = UiPrimitive.Label(at, text.Get(model), textStyle, textColor.Get(model), visible?.Invoke(model) ?? true);
-        }));
-        return this;
+            frame.Primitives[0] = UiPrimitive.Label(at, text.Get(model), textStyle, textColor.Get(model), visible?.Invoke(model) ?? true);
+        });
     }
 
     /// <summary>
     /// Adds a bar which is filled from the left for the specified fraction between 0 and 1.
     /// </summary>
-    public UiViewBuilder<TModel> ProgressBar(UiRect rect, Func<TModel, float> fraction, UiValue<TModel, Color> fill, Color background,
-        Func<TModel, bool>? visible = null)
+    public UiViewBuilder<TModel> ProgressBar(UiValue<TModel, UiRect> rect, Func<TModel, float> fraction, UiValue<TModel, Color> fill,
+        Color background, Func<TModel, bool>? visible = null)
     {
         ArgumentNullException.ThrowIfNull(fraction);
-        var area = Area(rect);
 
-        _elements.Add(new UiElement<TModel>(2, (model, target) =>
+        return Add(2, (model, frame) =>
         {
             var isVisible = visible?.Invoke(model) ?? true;
             var value = fraction(model);
             value = float.IsNaN(value) ? 0 : float.Clamp(value, 0, 1);
 
-            var at = area.Get(model);
-            target[0] = UiPrimitive.Rectangle(at, background, isVisible);
-            target[1] = UiPrimitive.Rectangle(at with { Width = at.Width * value }, fill.Get(model), isVisible);
-        }));
-        return this;
+            var at = frame.Place(rect.Get(model));
+            frame.Primitives[0] = UiPrimitive.Rectangle(at, background, isVisible);
+            frame.Primitives[1] = UiPrimitive.Rectangle(at with { Width = at.Width * value }, fill.Get(model), isVisible);
+        });
     }
 
     /// <summary>
-    /// Adds a clickable rectangle with a caption. The player needs to be selecting text draws to click it.
+    /// Adds a clickable rectangle with a caption. The player needs to be selecting text draws to click it. While
+    /// <paramref name="enabled" /> is false it cannot be clicked.
     /// </summary>
-    public UiViewBuilder<TModel> Button(UiRect rect, UiValue<TModel, string> caption, Action<UiInstance<TModel>> click,
-        UiValue<TModel, Color> background, UiTextStyle? style = null, Func<TModel, bool>? visible = null)
+    public UiViewBuilder<TModel> Button(UiValue<TModel, UiRect> rect, UiValue<TModel, string> caption, Action<UiInstance<TModel>> click,
+        UiValue<TModel, Color> background, UiTextStyle? style = null, Func<TModel, bool>? visible = null,
+        UiValue<TModel, Color>? captionColor = null, Func<TModel, bool>? enabled = null)
     {
         ArgumentNullException.ThrowIfNull(click);
 
         style ??= new UiTextStyle { Alignment = TextDrawAlignment.Center };
-        var area = Area(rect);
+        var textColor = captionColor ?? Color.White;
 
-        _elements.Add(new UiElement<TModel>(2, (model, target) =>
+        return Add(2, (model, frame) =>
         {
             var isVisible = visible?.Invoke(model) ?? true;
-
-            var at = area.Get(model);
+            var at = frame.Place(rect.Get(model));
             var textRect = at with { Y = at.Y + (at.Height - style.Height) / 2, Height = style.Height };
+            var action = enabled?.Invoke(model) ?? true ? click : null;
 
-            target[0] = UiPrimitive.Rectangle(at, background.Get(model), isVisible, selectable: true);
-            target[1] = UiPrimitive.Label(textRect, caption.Get(model), style, Color.White, isVisible);
-        }, click));
-        return this;
+            Clickable(frame, model, 0, UiPrimitive.Rectangle(at, background.Get(model), isVisible), action);
+            frame.Primitives[1] = UiPrimitive.Label(textRect, caption.Get(model), style, textColor.Get(model), isVisible);
+        });
     }
 
     /// <summary>
     /// Adds a sprite of a texture dictionary, such as <c>"LD_BEAT:chit"</c>. It is hidden while the name is empty.
     /// </summary>
-    public UiViewBuilder<TModel> Sprite(UiRect rect, UiValue<TModel, string> sprite, UiValue<TModel, Color>? color = null,
-        Func<TModel, bool>? visible = null)
+    public UiViewBuilder<TModel> Sprite(UiValue<TModel, UiRect> rect, UiValue<TModel, string> sprite, UiValue<TModel, Color>? color = null,
+        Func<TModel, bool>? visible = null, Action<UiInstance<TModel>>? click = null, Func<TModel, bool>? enabled = null)
     {
         var tint = color ?? Color.White;
-        var area = Area(rect);
 
-        _elements.Add(new UiElement<TModel>(1,
-            (model, target) => target[0] = UiPrimitive.Sprite(area.Get(model), sprite.Get(model), tint.Get(model), visible?.Invoke(model) ?? true)));
-        return this;
+        return Add(1, (model, frame) =>
+        {
+            var primitive = UiPrimitive.Sprite(frame.Place(rect.Get(model)), sprite.Get(model), tint.Get(model), visible?.Invoke(model) ?? true);
+            Clickable(frame, model, 0, primitive, enabled?.Invoke(model) ?? true ? click : null);
+        });
     }
 
     /// <summary>
     /// Adds a preview of a 3D model: an object, a skin or a vehicle.
     /// </summary>
-    public UiViewBuilder<TModel> PreviewModel(UiRect rect, UiValue<TModel, int> model, UiPreviewOptions? options = null,
-        UiValue<TModel, Color>? color = null, Func<TModel, bool>? visible = null)
+    public UiViewBuilder<TModel> PreviewModel(UiValue<TModel, UiRect> rect, UiValue<TModel, int> model, UiPreviewOptions? options = null,
+        UiValue<TModel, Color>? color = null, Func<TModel, bool>? visible = null, Action<UiInstance<TModel>>? click = null, Func<TModel, bool>? enabled = null)
     {
         options ??= new UiPreviewOptions();
         var tint = color ?? Color.White;
-        var area = Area(rect);
 
-        _elements.Add(new UiElement<TModel>(1,
-            (state, target) => target[0] =
-                UiPrimitive.Preview(area.Get(state), model.Get(state), options, tint.Get(state), visible?.Invoke(state) ?? true)));
+        return Add(1, (state, frame) =>
+        {
+            var primitive = UiPrimitive.Preview(frame.Place(rect.Get(state)), model.Get(state), options, tint.Get(state),
+                visible?.Invoke(state) ?? true);
+            Clickable(frame, state, 0, primitive, enabled?.Invoke(state) ?? true ? click : null);
+        });
+    }
+
+    /// <summary>
+    /// Adds a component: another view with its own model, of which the origin is at <paramref name="position" />.
+    /// </summary>
+    public UiViewBuilder<TModel> Include<TChild>(UiView<TChild> view, Func<TModel, TChild?> child, UiValue<TModel, Vector2>? position = null,
+        Func<TModel, bool>? visible = null) where TChild : class
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(child);
+        var at = position ?? Vector2.Zero;
+
+        return Slot(view.PrimitiveCount,
+            model => child(model) is { } item ? UiContent.Of(view, item).At(at.Get(model)) : default, visible);
+    }
+
+    /// <summary>
+    /// Adds a list: a component for each of the first <paramref name="count" /> items.
+    /// </summary>
+    /// <param name="count">The number of components. Items beyond it are not shown.</param>
+    /// <param name="view">The view of an item.</param>
+    /// <param name="items">The items.</param>
+    /// <param name="position">Where the origin of the component at an index is; by default the items place themselves.</param>
+    /// <param name="visible">Whether the list is shown.</param>
+    public UiViewBuilder<TModel> Repeat<TItem>(int count, UiView<TItem> view, Func<TModel, IReadOnlyList<TItem>> items,
+        Func<int, Vector2>? position = null, Func<TModel, bool>? visible = null) where TItem : class
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
+        ArgumentNullException.ThrowIfNull(items);
+
+        for (var i = 0; i < count; i++)
+        {
+            var index = i;
+            Include(view, model => items(model) is var list && index < list.Count ? list[index] : null,
+                position?.Invoke(index) ?? Vector2.Zero, visible);
+        }
+
         return this;
     }
 
-    // Binds the rectangle of the next element to the model, in which case the rectangle passed to it is ignored.
-    internal void BindNextRect(Func<TModel, UiRect>? rect, bool heightFollowsRect)
+    /// <summary>
+    /// Adds content which is chosen while the view is shown.
+    /// </summary>
+    /// <param name="capacity">The number of text draws of the content. What does not fit is not shown.</param>
+    /// <param name="content">The content.</param>
+    /// <param name="visible">Whether the content is shown.</param>
+    /// <param name="interactive">Whether the buttons of the content can be clicked.</param>
+    public UiViewBuilder<TModel> Slot(int capacity, Func<TModel, UiContent> content, Func<TModel, bool>? visible = null,
+        bool interactive = true)
     {
-        _nextRect = rect;
-        _nextHeightFollowsRect = heightFollowsRect;
-    }
+        ArgumentOutOfRangeException.ThrowIfNegative(capacity);
+        ArgumentNullException.ThrowIfNull(content);
 
-    private UiValue<TModel, UiRect> Area(UiRect rect)
-    {
-        var bound = _nextRect;
-        _nextRect = null;
-        _nextHeightFollowsRect = false;
+        return Add(capacity, (model, frame) =>
+        {
+            var shown = visible?.Invoke(model) ?? true ? content(model) : default;
 
-        return bound == null ? rect : bound;
+            if (shown.PrimitiveCount > capacity)
+            {
+                var all = new UiPrimitive[shown.PrimitiveCount];
+                var clicks = new Action<UiInstance>?[all.Length];
+                shown.Render(new UiFrame(all, clicks, frame.Origin, null));
+                all.AsSpan(0, capacity).CopyTo(frame.Primitives);
+                clicks.AsSpan(0, capacity).CopyTo(frame.Clicks);
+            }
+            else
+            {
+                shown.Render(frame.Slice(0, shown.PrimitiveCount));
+            }
+
+            if (!interactive)
+            {
+                frame.Clicks.Clear();
+
+                foreach (ref var primitive in frame.Primitives)
+                {
+                    primitive = primitive with { Selectable = false };
+                }
+            }
+        });
     }
 
     internal UiView<TModel> Build()
     {
         return new UiView<TModel>([.. _elements]);
+    }
+
+    private static void Clickable(UiFrame frame, TModel model, int index, UiPrimitive primitive, Action<UiInstance<TModel>>? click)
+    {
+        frame.Primitives[index] = primitive with { Selectable = click != null };
+        frame.Clicks[index] = click == null ? null : root => click(UiInstance<TModel>.For(root, model));
+    }
+
+    private UiViewBuilder<TModel> Add(int primitiveCount, Action<TModel, UiFrame> render)
+    {
+        _elements.Add(new UiElement<TModel>(primitiveCount, render));
+        return this;
     }
 }

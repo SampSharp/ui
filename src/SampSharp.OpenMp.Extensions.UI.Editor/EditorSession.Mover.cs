@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace SampSharp.Entities.SAMP.UI.Editor;
 
 // A cross of buttons which moves or resizes the selected element.
@@ -16,19 +18,15 @@ internal sealed partial class EditorSession
             return;
         }
 
-        _moverLeft = PanelLeft(30, 390);
+        _moverLeft = PanelPosition(30, 390, 0).X;
         _resizing = false;
         Mode = EditorMode.Mover;
         Render();
     }
 
-    private List<(UiPrimitive, Action?)> BuildMover()
+    private (UiPrimitive[], UiContent) BuildMover()
     {
-        var items = new List<(UiPrimitive, Action?)>();
-        AddPreview(items, _document.Preview);
         var selected = Element == null ? default : RectOf(Element);
-        AddOutline(items, selected, Color.Red);
-
         const float top = 140;
 
         // The panel moves to the other side when the element gets under it, unless that side covers as much of it.
@@ -37,33 +35,36 @@ internal sealed partial class EditorSession
         {
             _moverLeft = other;
         }
-        var center = _moverLeft + 110;
-        const float middle = top + 68;
+
+        const float center = 110;
+        const float middle = 68;
         var step = _moveSteps[_moveStep];
 
-        AddPanel(items, new UiRect(_moverLeft, top, 220, 140));
-        AddLabel(items, new UiRect(_moverLeft + 5, top + 5, 210, 9), Element?.Rect == null ? string.Empty : string.Join(' ', Element.Rect));
-        AddLabel(items, new UiRect(_moverLeft + 5, top + 17, 210, 8), _resizing ? "Size: left/right width, up/down height" : "Position");
+        ButtonModel[] buttons =
+        [
+            MoveButton(new UiRect(center - 25, middle - 30, 50, 18), "Up", 0, -step),
+            MoveButton(new UiRect(center - 25, middle + 18, 50, 18), "Down", 0, step),
+            MoveButton(new UiRect(center - 82, middle - 6, 50, 18), "Left", -step, 0),
+            MoveButton(new UiRect(center + 32, middle - 6, 50, 18), "Right", step, 0),
+            ButtonModel.Panel(new UiRect(center - 25, middle - 6, 50, 18), _resizing ? "Size" : "Move", () =>
+            {
+                _resizing = !_resizing;
+                Render();
+            }),
+            ButtonModel.Panel(new UiRect(8, 116, 60, 16), "Keys", EnterAdjust),
+            ButtonModel.Panel(new UiRect(74, 116, 72, 16), FormattableString.Invariant($"Step: {step}"), () =>
+            {
+                _moveStep = (_moveStep + 1) % _moveSteps.Length;
+                Render();
+            }),
+            ButtonModel.Panel(new UiRect(152, 116, 60, 16), "Done", EnterCursor)
+        ];
 
-        AddMoveButton(items, new UiRect(center - 25, middle - 30, 50, 18), "Up", 0, -step);
-        AddMoveButton(items, new UiRect(center - 25, middle + 18, 50, 18), "Down", 0, step);
-        AddMoveButton(items, new UiRect(center - 82, middle - 6, 50, 18), "Left", -step, 0);
-        AddMoveButton(items, new UiRect(center + 32, middle - 6, 50, 18), "Right", step, 0);
-        AddPickerButton(items, new UiRect(center - 25, middle - 6, 50, 18), _resizing ? "Size" : "Move", () =>
-        {
-            _resizing = !_resizing;
-            Render();
-        });
+        var panel = new MoverPanelModel(Element?.Rect == null ? string.Empty : string.Join(' ', Element.Rect),
+            _resizing ? "Size: left/right width, up/down height" : "Position", buttons);
+        var model = new MoverModel(new OutlineModel(selected, Color.Red, Element != null), panel, new Vector2(_moverLeft, top));
 
-        AddPickerButton(items, new UiRect(_moverLeft + 8, top + 116, 60, 16), "Keys", EnterAdjust);
-        AddPickerButton(items, new UiRect(_moverLeft + 74, top + 116, 72, 16), FormattableString.Invariant($"Step: {step}"), () =>
-        {
-            _moveStep = (_moveStep + 1) % _moveSteps.Length;
-            Render();
-        });
-        AddPickerButton(items, new UiRect(_moverLeft + 152, top + 116, 60, 16), "Done", EnterCursor);
-
-        return items;
+        return (_document.Preview, UiContent.Of(EditorViews.Mover, model));
 
         float Covered(float left)
         {
@@ -73,8 +74,8 @@ internal sealed partial class EditorSession
         }
     }
 
-    private void AddMoveButton(List<(UiPrimitive, Action?)> items, UiRect rect, string caption, float x, float y)
+    private ButtonModel MoveButton(UiRect rect, string caption, float x, float y)
     {
-        AddPickerButton(items, rect, caption, () => Adjust(x, y, _resizing));
+        return ButtonModel.Panel(rect, caption, () => Adjust(x, y, _resizing));
     }
 }

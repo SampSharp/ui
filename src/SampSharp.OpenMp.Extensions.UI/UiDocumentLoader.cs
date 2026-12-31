@@ -44,13 +44,12 @@ internal static class UiDocumentLoader<TModel> where TModel : class
             throw new UiDocumentException("\"rect\" must be [x, y, width, height].");
         }
 
-        var rect = new UiRect(x.Value, y.Value, width.Value, height.Value);
+        UiValue<TModel, UiRect> rect = new UiRect(x.Value, y.Value, width.Value, height.Value);
 
         if (element.Rect.Any(n => n.Binding != null))
         {
             var (getX, getY, getWidth, getHeight) = (Coordinate(x), Coordinate(y), Coordinate(width), Coordinate(height));
-            ui.BindNextRect(model => new UiRect(getX(model), getY(model), getWidth(model), getHeight(model)),
-                element.Type == "text" && element.Height == null);
+            rect = (Func<TModel, UiRect>)(model => new UiRect(getX(model), getY(model), getWidth(model), getHeight(model)));
         }
 
         var visible = element.Visible == null
@@ -64,7 +63,8 @@ internal static class UiDocumentLoader<TModel> where TModel : class
                 break;
             case "text":
                 ui.Text(rect, UiBindings<TModel>.Text(Required(element.Text, "text")), Style(element, TextDrawAlignment.Left),
-                    element.Color == null ? default(UiValue<TModel, Color>?) : ColorValue(element.Color), visible);
+                    element.Color == null ? default(UiValue<TModel, Color>?) : ColorValue(element.Color), visible,
+                    element.Height == null);
                 break;
             case "progressBar":
                 var max = element.Max ?? 1;

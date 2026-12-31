@@ -8,11 +8,17 @@ namespace SampSharp.Entities.SAMP.UI;
 public abstract class UiInstance
 {
     private int _isDirty;
+    private bool _isClosed;
+    private readonly UiInstance? _owner;
 
-    private protected UiInstance(Player player)
+    // An instance for a component has an owner: the instance of the view which contains it.
+    private protected UiInstance(Player player, UiInstance? owner = null)
     {
         Player = player;
+        _owner = owner;
     }
+
+    private protected UiInstance? Owner => _owner;
 
     /// <summary>
     /// Gets the player to whom the view is shown.
@@ -22,7 +28,11 @@ public abstract class UiInstance
     /// <summary>
     /// Gets a value indicating whether this instance has been closed.
     /// </summary>
-    public bool IsClosed { get; private protected set; }
+    public bool IsClosed
+    {
+        get => _owner?.IsClosed ?? _isClosed;
+        private protected set => _isClosed = value;
+    }
 
     internal Action<UiInstance>? Invalidated { get; set; }
 
@@ -72,12 +82,27 @@ public sealed class UiInstance<TModel> : UiInstance where TModel : class
     private readonly UiView<TModel> _view;
     private readonly IReadOnlyList<IUiHandle> _handles;
     private UiPrimitive[]? _rendered;
+    private Action<UiInstance>?[] _clicks = [];
+    private HashSet<INotifyPropertyChanged> _observed = [];
 
     internal UiInstance(IUiSurface surface, Player player, UiView<TModel> view, TModel model) : base(player)
     {
         _view = view;
         Model = model;
         _handles = surface.Create(player, view.PrimitiveCount);
+    }
+
+    private UiInstance(UiInstance owner, TModel model) : base(owner.Player, owner)
+    {
+        _view = null!;
+        _handles = [];
+        Model = model;
+    }
+
+    // The instance which click handlers of a component receive.
+    internal static UiInstance<TModel> For(UiInstance root, TModel model)
+    {
+        return root is UiInstance<TModel> typed && ReferenceEquals(typed.Model, model) ? typed : new UiInstance<TModel>(root, model);
     }
 
     /// <summary>
@@ -89,11 +114,6 @@ public sealed class UiInstance<TModel> : UiInstance where TModel : class
 
     internal void Open()
     {
-        if (Model is INotifyPropertyChanged notifier)
-        {
-            notifier.PropertyChanged += OnModelChanged;
-        }
-
         Refresh();
     }
 
@@ -102,7 +122,20 @@ public sealed class UiInstance<TModel> : UiInstance where TModel : class
     {
         ObjectDisposedException.ThrowIf(IsClosed, this);
 
-        var next = _view.Render(Model);
+        if (Owner != null)
+        {
+            Owner.Refresh();
+            return;
+        }
+
+        var next = new UiPrimitive[_view.PrimitiveCount];
+        var clicks = new Action<UiInstance>?[next.Length];
+        HashSet<INotifyPropertyChanged> observed = [];
+        var frame = new UiFrame(next, clicks, default, observed);
+        frame.Observe(Model);
+        _view.Render(Model, frame);
+        Observe(observed);
+        _clicks = clicks;
 
         for (var i = 0; i < next.Length; i++)
         {
@@ -125,12 +158,14 @@ public sealed class UiInstance<TModel> : UiInstance where TModel : class
             return;
         }
 
-        IsClosed = true;
-
-        if (Model is INotifyPropertyChanged notifier)
+        if (Owner != null)
         {
-            notifier.PropertyChanged -= OnModelChanged;
+            Owner.Close();
+            return;
         }
+
+        IsClosed = true;
+        Observe([]);
 
         Closed?.Invoke(this);
 
@@ -146,10 +181,26 @@ public sealed class UiInstance<TModel> : UiInstance where TModel : class
         {
             if (_handles[i].Id == element && _rendered?[i].Visible == true)
             {
-                _view.GetClickHandler(i)?.Invoke(this);
+                _clicks[i]?.Invoke(this);
                 return;
             }
         }
+    }
+
+    // The model of the view and those of its components may change between renders.
+    private void Observe(HashSet<INotifyPropertyChanged> models)
+    {
+        foreach (var model in _observed.Except(models))
+        {
+            model.PropertyChanged -= OnModelChanged;
+        }
+
+        foreach (var model in models.Except(_observed))
+        {
+            model.PropertyChanged += OnModelChanged;
+        }
+
+        _observed = models;
     }
 
     private void OnModelChanged(object? sender, PropertyChangedEventArgs e)
