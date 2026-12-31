@@ -8,17 +8,23 @@
 
 ## Structure
 
-- `src/SampSharp.OpenMp.Extensions.UI`:
-  - `UiView` and `UiViewBuilder` define views; `UiPrimitive` translates rectangles into text draw properties.
-  - `UiContent` and `UiFrame` are how views contain other views.
-  - `UiModelExtensions` reports changes of models; `UiComponentViews` shows the views of model components; `IUiViewStore` and
-    `UiViewLibrary` keep views.
-  - `UiInstance` compares rendered primitives and applies the differences; `UiService` and `UiSystem` manage them.
-  - `UiDocument`, `UiDocumentLoader` and `UiBindings` load `*.ui.json` files.
+Both libraries keep one type per file, in folders by subject. The namespace does not follow the folders.
+
+- `src/SampSharp.OpenMp.Extensions.UI`: the service, system and registration in the root, and:
+  - `Views`: `UiView` and `UiViewBuilder` define views; `UiContent` is how views contain other views.
+  - `Instances`: `UiInstance` compares rendered primitives and applies the differences.
+  - `Rendering`: `UiPrimitive` translates rectangles into text draw properties; `IUiSurface` draws them.
+  - `Documents`: `UiDocument`, `UiDocumentLoader` and `UiBindings` load `*.ui.json` files.
+  - `Models`: `UiModelExtensions` reports changes of models; `UiComponentViews` shows the views of model components.
+  - `Store`: `IUiViewStore` and `UiViewLibrary` keep views.
 - `src/SampSharp.OpenMp.Extensions.UI.Generators`: the source generator for partial properties, shipped in the library package.
-- `src/SampSharp.OpenMp.Extensions.UI.Editor`: `EditorSession` is the editor of one player (partial: input in `EditorSession.cs`, the other
-  files per part of the screen), `EditorViews` the layout of everything it shows, built with the library itself (and `Views/*.ui.json`), and `EditorDocument`
-  the file being edited.
+- `src/SampSharp.OpenMp.Extensions.UI.Editor`: the service and its registration in the root, and:
+  - `Session`: `EditorSession` is the editor of one player (partial: input in `EditorSession.cs`, the other files per part of
+    the screen).
+  - `Views` and `ViewModels`: `EditorViews` is the layout of everything the editor shows, built with the library itself (and
+    `Views/*.ui.json`).
+  - `Document`: `EditorDocument` is the file being edited (partial: elements, properties, JSON).
+  - `Browser` and `Catalogs`: the view browser, and the sprites and models to pick from.
 - `test/<project>.Tests`: xUnit v3 and Shouldly.
 - `test/TestMode.UI`: a game mode to try the views with a client.
 
