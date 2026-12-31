@@ -19,6 +19,14 @@ internal sealed class UiDocument
 
     public List<UiDocumentElement> Elements { get; set; } = [];
 
+    // The type of the items of a list, or null if the type is not one.
+    public static Type? ItemType(Type list)
+    {
+        return new[] { list }.Concat(list.GetInterfaces())
+            .FirstOrDefault(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IReadOnlyList<>))
+            ?.GetGenericArguments()[0];
+    }
+
     // Parts which elements of the type "include" and "repeat" show, by name.
     public Dictionary<string, UiDocumentComponent>? Components { get; set; }
 

@@ -88,7 +88,53 @@ internal sealed partial class EditorSession
             list.Add($"{Caption(name)}: {value}");
         }
 
-        ShowList(list, index => ShowProperty(properties[index]));
+        var hasComponent = Element.Type is "include" or "repeat";
+        list.Add(hasComponent ? "Edit component" : "Make component");
+
+        ShowList(list, index =>
+        {
+            if (index < properties.Count)
+            {
+                ShowProperty(properties[index]);
+            }
+            else if (hasComponent)
+            {
+                EnterComponent();
+            }
+            else
+            {
+                ShowComponentName();
+            }
+        });
+    }
+
+    private void ShowComponentName()
+    {
+        var dialog = new InputDialog("Make component", "Name of the new component:", "OK", "Back");
+
+        ShowDialog(dialog, response =>
+        {
+            if (response.Response == DialogResponse.LeftButton)
+            {
+                var name = response.InputText?.Trim() ?? string.Empty;
+                ShowComponentUse(name, source => TryChange(() => _document.MakeComponent(_selected, name, source)));
+            }
+        });
+    }
+
+    // Once, or for each item of a list.
+    private void ShowComponentUse(string name, Action<string?> picked)
+    {
+        var lists = _document.Scope.ListBindings;
+        var list = new ListDialog($"Show {name}", "OK", "Back");
+
+        list.Add("Once");
+        foreach (var binding in lists)
+        {
+            list.Add($"For each item of {binding}");
+        }
+
+        ShowList(list, index => picked(index == 0 ? null : lists[index - 1]));
     }
 
     private void ShowProperty((string Name, string? Value) property)

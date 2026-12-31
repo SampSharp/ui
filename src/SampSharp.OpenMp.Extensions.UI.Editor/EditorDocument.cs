@@ -28,47 +28,41 @@ internal sealed class EditorDocument
     private bool _grouped;
     private bool _previewing;
 
-    // The value of a number for the sample model.
-    private readonly Func<UiNumber, float> _resolve;
+    // The view, and the components which were opened from it.
+    private readonly Stack<EditorScope> _scopes = new();
 
-    private EditorDocument(UiDocument document, Func<UiDocument, UiPrimitive[]> render, Func<UiNumber, float> resolve, Type model)
+    private EditorDocument(UiDocument document, Func<UiDocument, UiPrimitive[]> render, EditorScope root)
     {
-        _resolve = resolve;
+        _scopes.Push(root);
         _document = document;
         _saved = document;
         _render = render;
-        const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly;
-        var properties = model.GetProperties(flags);
-        Bindings = $"Properties: {string.Join(" ", properties.Select(x => $"{{{x.Name}}}"))}";
-        ClickMethods = FindClickMethods(model);
-        VisibleBindings = [.. properties.Where(x => x.PropertyType == typeof(bool)).Select(x => $"{{{x.Name}}}")];
-
-        // Defaults for new elements.
-        var numeric = properties.FirstOrDefault(x => x.PropertyType == typeof(float) || x.PropertyType == typeof(int));
-        NumericBinding = numeric == null ? null : $"{{{numeric.Name}}}";
-        ClickMethod = ClickMethods.Count == 0 ? null : ClickMethods[0];
-
         Preview = render(document);
     }
 
-    public IReadOnlyList<UiDocumentElement> Elements => _document.Elements;
+    public IReadOnlyList<UiDocumentElement> Elements => ElementsOf(_document);
+
+    public EditorScope Scope => _scopes.Peek();
 
     // What the model offers, to show while editing.
-    public string Bindings { get; }
+    public string Bindings => Scope.Bindings;
 
-    public string? NumericBinding { get; }
+    public string? NumericBinding => Scope.NumericBinding;
 
-    public string? ClickMethod { get; }
+    public string? ClickMethod => ClickMethods.Count == 0 ? null : ClickMethods[0];
 
-    public IReadOnlyList<string> ClickMethods { get; }
+    public IReadOnlyList<string> ClickMethods => Scope.ClickMethods;
 
-    public IReadOnlyList<string> VisibleBindings { get; }
+    public IReadOnlyList<string> VisibleBindings => Scope.VisibleBindings;
 
     public UiPrimitive[] Preview { get; private set; }
 
     public bool IsModified => !ReferenceEquals(_document, _saved);
 
-    public bool CanUndo => _undo.Count > 0;
+    // In a component only the changes which were made in it can be undone, so that it cannot disappear.
+    private readonly Stack<int> _floors = new();
+
+    public bool CanUndo => _undo.Count > (_floors.Count == 0 ? 0 : _floors.Peek());
 
     public bool CanRedo => _redo.Count > 0;
 
@@ -77,15 +71,46 @@ internal sealed class EditorDocument
         var document = json == null ? new UiDocument { Model = typeof(TModel).FullName } : UiDocument.Parse(json);
 
         return new EditorDocument(document, x => UiDocumentLoader<TModel>.Load(x).Render(sample),
-            x => UiDocumentLoader<TModel>.Coordinate(x)(sample), typeof(TModel));
+            EditorScope.Root(sample));
     }
 
-    // Where the element is for the sample model.
+    // Edits the component of an element, until Leave.
+    public void Enter(int index)
+    {
+        var element = Elements[index];
+        _scopes.Push(Scope.Enter(element, RectOf(element)));
+        _floors.Push(_undo.Count);
+        _redo.Clear();
+        EndGroup();
+    }
+
+    public void Leave()
+    {
+        _scopes.Pop();
+        _floors.Pop();
+        EndGroup();
+    }
+
+    // Where the element is on the screen for the sample model.
     public UiRect RectOf(UiDocumentElement element)
     {
+        var rect = LocalRectOf(element);
+        return rect with { X = rect.X + Scope.Cell.X, Y = rect.Y + Scope.Cell.Y };
+    }
+
+    // As in the file: relative to the component which contains the element.
+    public UiRect LocalRectOf(UiDocumentElement element)
+    {
+        var resolve = Scope.Resolve;
+
         return element.Rect is [var x, var y, var width, var height]
-            ? new UiRect(_resolve(x), _resolve(y), _resolve(width), _resolve(height))
+            ? new UiRect(resolve(x), resolve(y), resolve(width), resolve(height))
             : default;
+    }
+
+    private List<UiDocumentElement> ElementsOf(UiDocument document)
+    {
+        return Scope.Component is { } name ? document.Components![name].Elements : document.Elements;
     }
 
     // All the space which the element takes: for a list that of all its items, for which its rectangle is the first one.
@@ -103,24 +128,89 @@ internal sealed class EditorDocument
         return rect with { Width = rect.Width * columns, Height = rect.Height * rows };
     }
 
-    // The same methods as the document loader accepts.
-    private static List<string> FindClickMethods(Type model)
+    // Adds a copy of an element right above it, moved a bit so that both can be seen.
+    public void Duplicate(int index)
     {
-        var instance = typeof(UiInstance<>).MakeGenericType(model);
+        const float offset = 10;
 
-        return model.GetMethods(BindingFlags.Public | BindingFlags.Instance)
-            .GroupBy(x => x.Name)
-            .Where(x => x.Count() == 1)
-            .Select(x => x.Single())
-            .Where(x => !x.IsSpecialName && x.GetBaseDefinition().DeclaringType != typeof(object))
-            .Where(x => x.GetParameters() is var parameters && parameters.Length <= 1 &&
-                        parameters.All(p => p.ParameterType == typeof(Player) || p.ParameterType.IsAssignableFrom(instance)))
-            .Select(x => x.Name)
-            .ToList();
+        var bounds = BoundsOf(Elements[index]);
+
+        Change(elements =>
+        {
+            var copy = JsonSerializer.Deserialize<UiDocumentElement>(JsonSerializer.Serialize(elements[index], _options), _options)!;
+
+            if (copy.Rect is [var x, var y, ..])
+            {
+                // A bound position stays bound. Without room on the screen, the copy goes the other way.
+                copy.Rect[0] = x.Binding != null ? x : x.Value + (bounds.X + bounds.Width + offset > 640 ? -offset : offset);
+                copy.Rect[1] = y.Binding != null ? y : y.Value + (bounds.Y + bounds.Height + offset > 448 ? -offset : offset);
+            }
+
+            elements.Insert(index + 1, copy);
+        });
+    }
+
+    // Moves an element into a new component, and puts an element which shows it in its place: once, or for each item of a list.
+    public void MakeComponent(int index, string name, string? list)
+    {
+        const int count = 4;
+        const float gap = 2;
+
+        ChangeDocument(document =>
+        {
+            var elements = ElementsOf(document);
+            var element = elements[index];
+            var components = document.Components ??= [];
+
+            if (name.Length == 0 || components.ContainsKey(name))
+            {
+                throw new UiDocumentException(name.Length == 0 ? "A component needs a name." : $"There already is a component \"{name}\".");
+            }
+
+            var (x, y, width, height) = (element.Rect![0], element.Rect[1], element.Rect[2], element.Rect[3]);
+
+            // Whether it is visible depends on the model of the view, so that stays outside the component.
+            var shown = new UiDocumentElement
+            {
+                Type = list == null ? "include" : "repeat", Component = name, Source = list, Visible = element.Visible,
+                Rect = [x, y, width, height]
+            };
+
+            if (list != null)
+            {
+                // The cells of the list are a bit apart.
+                shown.Count = count;
+                shown.Rect[2] = width.Binding != null ? width : width.Value + gap;
+                shown.Rect[3] = height.Binding != null ? height : height.Value + gap;
+            }
+
+            element.Visible = null;
+            element.Rect = [0, 0, width, height];
+            components.Add(name, new UiDocumentComponent { Elements = [element] });
+            elements[index] = shown;
+        });
+    }
+
+    // The space which the elements of a component take from its corner. Bound values are not counted.
+    public (float Width, float Height) SizeOf(string component)
+    {
+        var rects = _document.Components![component].Elements
+            .Select(x => x.Rect)
+            .Where(x => x != null && x.All(n => n.Binding == null))
+            .Select(x => (Width: x![0].Value + x[2].Value, Height: x[1].Value + x[3].Value))
+            .ToArray();
+
+        return rects.Length == 0 ? (100, 20) : (rects.Max(x => x.Width), rects.Max(x => x.Height));
+    }
+
+    // Changes the elements which are being edited.
+    public void Change(Action<List<UiDocumentElement>> change)
+    {
+        ChangeDocument(x => change(ElementsOf(x)));
     }
 
     // Applies a change to a copy, which replaces the document only if it is valid.
-    public void Change(Action<UiDocument> change)
+    private void ChangeDocument(Action<UiDocument> change)
     {
         var before = ToJson(_document);
         var copy = UiDocument.Parse(before);
@@ -164,7 +254,10 @@ internal sealed class EditorDocument
 
     public void Undo()
     {
-        Restore(_undo, _redo);
+        if (CanUndo)
+        {
+            Restore(_undo, _redo);
+        }
     }
 
     public void Redo()
@@ -186,9 +279,9 @@ internal sealed class EditorDocument
 
     public void SetProperty(int index, string name, string value)
     {
-        Change(document =>
+        Change(elements =>
         {
-            var element = document.Elements[index];
+            var element = elements[index];
             var text = value.Length == 0 ? null : value;
 
             switch (name)

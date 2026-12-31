@@ -89,7 +89,7 @@ internal static class EditorViews
 
     private static readonly UiView<ToolbarModel> _toolbar = UiView.Create<ToolbarModel>(ui => ui
         .Panel(new UiRect(0, 0, 480, 58), new Color(0, 0, 0, 200))
-        .Repeat(10, _button, x => x.Buttons)
+        .Repeat(11, _button, x => x.Buttons)
         .Text(new UiRect(4, 36, 472, 8), ui.Bind(x => x.Status), _textStyle)
         .Text(new UiRect(4, 47, 472, 8), ui.Bind(x => x.Help), _textStyle));
 

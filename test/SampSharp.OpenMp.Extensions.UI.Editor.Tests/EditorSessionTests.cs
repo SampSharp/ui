@@ -244,6 +244,88 @@ public sealed class EditorSessionTests : IDisposable
             .ShouldBeTrue();
     }
 
+    [Theory]
+    [InlineData("[100,100,50,50]", "[110,110,50,50]")]
+    [InlineData("[590,398,50,50]", "[580,388,50,50]")]
+    public void Copy_should_duplicate_the_selected_element_on_the_screen(string rect, string expected)
+    {
+        File.WriteAllText(_path, $$"""{ "elements": [ { "type": "panel", "rect": {{rect}}, "color": "#000000" } ] }""");
+        Open();
+
+        ClickButton("Copy");
+        Save();
+
+        var saved = File.ReadAllText(_path);
+        saved.ShouldContain(rect);
+        saved.ShouldContain(expected);
+        Session.Selected.ShouldBe(1);
+    }
+
+    [Fact]
+    public void Edit_component_should_change_the_component_relative_to_its_cell()
+    {
+        File.WriteAllText(_path, """
+            {
+              "elements": [ { "type": "repeat", "rect": [100, 50, 60, 20], "component": "row", "source": "{Items}", "count": 2 } ],
+              "components": { "row": { "elements": [ { "type": "panel", "rect": [0, 0, 40, 15], "color": "#000000" } ] } }
+            }
+            """);
+        Open();
+
+        ClickButton("Edit");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 6, null));
+        ClickButton("Copy");
+        ClickButton("Back");
+        Save();
+
+        var document = UiDocument.Parse(File.ReadAllText(_path));
+        document.Elements.Count.ShouldBe(1);
+        document.Components!["row"].Elements.Select(x => string.Join(' ', x.Rect!)).ShouldBe(["0 0 40 15", "10 10 40 15"]);
+    }
+
+    [Theory]
+    [InlineData(0, "include", null, "[10,20,50,15]")]
+    [InlineData(1, "repeat", "{Items}", "[10,20,52,17]")]
+    public void Make_component_should_replace_the_element(int use, string type, string? source, string rect)
+    {
+        File.WriteAllText(_path, """{ "elements": [ { "type": "panel", "rect": [10, 20, 50, 15], "color": "#000000" } ] }""");
+        Open();
+
+        ClickButton("Edit");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 3, null));
+        _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, "row"));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, use, null));
+        Save();
+
+        var document = UiDocument.Parse(File.ReadAllText(_path));
+        var element = document.Elements.ShouldHaveSingleItem();
+        element.Type.ShouldBe(type);
+        element.Source.ShouldBe(source);
+        $"[{string.Join(',', element.Rect!)}]".ShouldBe(rect);
+        string.Join(' ', document.Components!["row"].Elements[0].Rect!).ShouldBe("0 0 50 15");
+    }
+
+    [Fact]
+    public void Add_should_offer_the_existing_components()
+    {
+        File.WriteAllText(_path, """
+            {
+              "elements": [],
+              "components": { "row": { "elements": [ { "type": "panel", "rect": [0, 0, 50, 15], "color": "#000000" } ] } }
+            }
+            """);
+        Open();
+
+        ClickButton("Add");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 6, null));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 0, null));
+        Save();
+
+        var element = UiDocument.Parse(File.ReadAllText(_path)).Elements.ShouldHaveSingleItem();
+        element.Type.ShouldBe("include");
+        string.Join(' ', element.Rect!).ShouldBe("270 200 50 15");
+    }
+
     [Fact]
     public void Close_should_ask_before_discarding_changes()
     {

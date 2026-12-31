@@ -13,7 +13,39 @@ internal sealed partial class EditorSession
             list.Add(type);
         }
 
-        ShowList(list, index => TryChange(() => Add(types[index])));
+        // A component cannot show itself.
+        var components = _document.ComponentNames.Where(x => x != _document.Scope.Component).ToArray();
+        foreach (var name in components)
+        {
+            list.Add($"Component {name}");
+        }
+
+        ShowList(list, index =>
+        {
+            if (index < types.Length)
+            {
+                TryChange(() => Add(types[index]));
+                return;
+            }
+
+            var name = components[index - types.Length];
+            ShowComponentUse(name, source => TryChange(() => AddComponent(name, source)));
+        });
+    }
+
+    private void AddComponent(string name, string? list)
+    {
+        const float gap = 2;
+
+        var (width, height) = _document.SizeOf(name);
+        var element = list == null
+            ? new UiDocumentElement { Type = "include", Component = name, Rect = [270, 200, width, height] }
+            : new UiDocumentElement
+            {
+                Type = "repeat", Component = name, Source = list, Count = 4, Rect = [270, 200, width + gap, height + gap]
+            };
+
+        AddElement(element);
     }
 
     private void Add(string type)
@@ -36,15 +68,63 @@ internal sealed partial class EditorSession
             }
         };
 
-        // Each element takes at most two text draws, plus its clickable layer.
+        AddElement(element);
+    }
+
+    private void AddElement(UiDocumentElement element)
+    {
+        // In a component a new element starts in its corner, and fits in it.
+        var cell = _document.Scope.Cell;
+        if (_document.Scope.Component != null)
+        {
+            element.Rect = [0, 0, Math.Min(element.Rect![2].Value, cell.Width), Math.Min(element.Rect[3].Value, cell.Height)];
+        }
+
+        CheckRoom();
+        _document.Change(elements => elements.Add(element));
+        _selected = _document.Elements.Count - 1;
+        Render();
+    }
+
+    private void EnterComponent()
+    {
+        TryChange(() =>
+        {
+            _document.Enter(_selected);
+            _parents.Push(_selected);
+            Select(0);
+        });
+    }
+
+    private void LeaveComponent()
+    {
+        _document.Leave();
+        _selected = _parents.Pop();
+        Render();
+    }
+
+    private void Duplicate()
+    {
+        if (Element == null)
+        {
+            return;
+        }
+
+        TryChange(() =>
+        {
+            CheckRoom();
+            _document.Duplicate(_selected);
+            Select(_selected + 1);
+        });
+    }
+
+    // Each element takes at most two text draws, plus its clickable layer.
+    private void CheckRoom()
+    {
         if (_document.Preview.Length + _document.Elements.Count + 3 + EditorViews.ChromeTextDraws > MaxTextDraws)
         {
             throw new UiDocumentException($"A player cannot have more than {MaxTextDraws} text draws.");
         }
-
-        _document.Change(document => document.Elements.Add(element));
-        _selected = _document.Elements.Count - 1;
-        Render();
     }
 
     private void ShowDelete()
@@ -56,7 +136,7 @@ internal sealed partial class EditorSession
 
         Confirm("Delete", $"Delete the selected {Element.Type}?", "Delete", () =>
         {
-            _document.Change(document => document.Elements.RemoveAt(_selected));
+            _document.Change(elements => elements.RemoveAt(_selected));
             _selected = Math.Max(0, _selected - 1);
         });
     }

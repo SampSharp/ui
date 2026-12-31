@@ -60,8 +60,7 @@ on top of it. Buttons, the outline and the cells of the pickers are components.
 
 Next steps, not built yet:
 
-1. Editing the elements of a component in the editor, and adding `include` and `repeat` elements. The editor shows,
-   moves and changes such elements, but a new one is added to the file by hand.
+1. Removing unused components, and sharing components between view files.
 2. The panels of the editor as `*.ui.json` files, so the editor can edit itself.
 
 ## Open questions

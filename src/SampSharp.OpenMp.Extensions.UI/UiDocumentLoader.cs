@@ -123,10 +123,7 @@ internal static class UiDocumentLoader<TModel> where TModel : class
 
         if (repeat)
         {
-            type = new[] { type }.Concat(type.GetInterfaces())
-                       .FirstOrDefault(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IReadOnlyList<>))
-                       ?.GetGenericArguments()[0]
-                   ?? throw new UiDocumentException($"\"{element.Source}\" is not a list.");
+            type = UiDocument.ItemType(type) ?? throw new UiDocumentException($"\"{element.Source}\" is not a list.");
         }
 
         if (type.IsValueType || type == typeof(string))

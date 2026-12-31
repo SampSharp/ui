@@ -52,12 +52,13 @@ internal sealed partial class EditorSession
                 ("Edit", ShowProperties),
                 ("Adjust", EnterMover),
                 ("Add", ShowAdd),
+                ("Copy", Duplicate),
                 ("Delete", ShowDelete)),
             .. ToolbarRow(19,
                 ("Undo", _document.CanUndo ? Undo : null),
                 ("Redo", _document.CanRedo ? Redo : null),
                 ("Save", RequestSave),
-                ("Close", RequestClose))
+                _document.Scope.Component == null ? ("Close", RequestClose) : ("Back", LeaveComponent))
         ];
 
         var status = Element == null
@@ -68,16 +69,21 @@ internal sealed partial class EditorSession
             ? KeyHelp()
             : "Click an element or a button. Esc: adjust with the keys";
 
+        if (_document.Scope.Component is { } component)
+        {
+            status = $"{component}: {status}";
+        }
+
         return new ToolbarModel(buttons, _document.IsModified ? status + " (unsaved)" : status, help);
     }
 
     // Buttons in the middle of the toolbar.
     private static IEnumerable<ButtonModel> ToolbarRow(float y, params (string Caption, Action? Click)[] buttons)
     {
-        const float spacing = 79;
-        var left = 240 - buttons.Length * spacing / 2 + 2;
+        const float spacing = 67;
+        var left = 240 - buttons.Length * spacing / 2 + 1.5f;
 
-        return buttons.Select((x, i) => ButtonModel.Toolbar(new UiRect(left + i * spacing, y, 75, 13), x.Caption, x.Click));
+        return buttons.Select((x, i) => ButtonModel.Toolbar(new UiRect(left + i * spacing, y, 64, 13), x.Caption, x.Click));
     }
 
     // The client shows the key which the player has bound for each ~k~ name.
@@ -107,10 +113,10 @@ internal sealed partial class EditorSession
         return _document.BoundsOf(element);
     }
 
-    // The first item of a selected list, which is what its position and size are about.
+    // The first item of a selected list, which is what its position and size are about, or the component being edited.
     private OutlineModel CellOutline()
     {
-        var cell = Element?.Type == "repeat" ? _document.RectOf(Element) : default;
+        var cell = Element?.Type == "repeat" ? _document.RectOf(Element) : _document.Scope.Cell;
         return new OutlineModel(cell, new Color(255, 255, 255, 160), cell != default);
     }
 }
