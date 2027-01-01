@@ -48,10 +48,15 @@ internal sealed partial class EditorDocument
     }
 
     // Moves an element into a new component, and puts an element which shows it in its place: once, or for each item of a list.
-    public void MakeComponent(int index, string name, string? list)
+    public void MakeComponent(int index, string name, string? list, bool shared = false)
     {
         const int count = 4;
         const float gap = 2;
+
+        if (shared)
+        {
+            CheckNewFile(name);
+        }
 
         ChangeDocument(document =>
         {
@@ -67,6 +72,11 @@ internal sealed partial class EditorDocument
             var (x, y, width, height) = (element.Rect![0], element.Rect[1], element.Rect[2], element.Rect[3]);
 
             // Whether it is visible depends on the model of the view, so that stays outside the component.
+            if (shared)
+            {
+                CheckShareable(document, [element]);
+            }
+
             var shown = new UiDocumentElement
             {
                 Type = list == null ? "include" : "repeat", Component = name, Source = list, Visible = element.Visible,
@@ -84,6 +94,12 @@ internal sealed partial class EditorDocument
             element.Visible = null;
             element.Rect = [0, 0, width, height];
             components.Add(name, new UiDocumentComponent { Elements = [element] });
+
+            if (shared)
+            {
+                document.Shared.Add(name);
+            }
+
             elements[index] = shown;
         });
     }
@@ -91,7 +107,10 @@ internal sealed partial class EditorDocument
     // The space which the elements of a component take from its corner. Bound values are not counted.
     public (float Width, float Height) SizeOf(string component)
     {
-        var rects = _document.Components![component].Elements
+        var elements = _document.Components?.GetValueOrDefault(component)?.Elements ??
+                       _library?.ReadComponent(component)?.Elements ?? [];
+
+        var rects = elements
             .Select(x => x.Rect)
             .Where(x => x != null && x.All(n => n.Binding == null))
             .Select(x => (Width: x![0].Value + x[2].Value, Height: x[1].Value + x[3].Value))
@@ -118,7 +137,7 @@ internal sealed partial class EditorDocument
     {
         var used = new HashSet<string>();
         Visit(document.Elements);
-        return [.. document.Components?.Keys.Where(x => !used.Contains(x)) ?? []];
+        return [.. document.Components?.Keys.Where(x => !used.Contains(x) && !document.Shared.Contains(x)) ?? []];
 
         void Visit(List<UiDocumentElement> elements)
         {

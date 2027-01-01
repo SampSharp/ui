@@ -206,6 +206,26 @@ click actions, and each `include` or `repeat` element gives the values which dif
 
 A binding in a parameter refers to the model of the component.
 
+### Components in their own file
+
+A component which several views use can be a view file of its own, without a `model`: the `parameters` and `elements`
+of the component. `component` is then the name of the view:
+
+```json
+{
+  "parameters": {"caption":"OK"},
+  "elements": [ {"type":"button","rect":[0,0,60,16],"caption":"{$caption}","click":"Close"} ]
+}
+```
+
+```json
+{"type":"include","rect":[10,10,60,16],"component":"shared/button"}
+```
+
+The file is looked up in the view stores, and its bindings are checked against the model of each view which uses it. A
+component of the view itself takes precedence over a file with the same name. Such a file cannot have `components`, but
+can show other component files. `UiView.Parse` has no store, so it cannot show them.
+
 Each of the four values of `rect` is a number, or a binding to a numeric property such as `[10,20,"{BarWidth}",12]`.
 
 Texts and buttons also take these optional values:

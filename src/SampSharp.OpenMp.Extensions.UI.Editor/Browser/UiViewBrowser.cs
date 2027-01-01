@@ -47,7 +47,8 @@ internal sealed class UiViewBrowser(
         {
             var full = prefix + name;
             var model = models.Find(all[full]);
-            rows.Add((name, model?.Name ?? "unknown model", () => ShowView(full, folder)));
+            var info = model?.Name ?? (all[full] == null && views.IsComponent(full) ? "component" : "unknown model");
+            rows.Add((name, info, () => ShowView(full, folder)));
         }
 
         if (views.CanCreate)
@@ -72,7 +73,10 @@ internal sealed class UiViewBrowser(
 
     private void ShowView(string name, string folder)
     {
-        var list = new ListDialog(name, "OK", "Back") { views.CanWrite(name) ? "Edit" : "Open (read-only)" };
+        // A component is edited from a view which shows it, as that gives it a model.
+        var component = views.IsComponent(name);
+        var edit = views.CanWrite(name) ? "Edit" : "Open (read-only)";
+        var list = new ListDialog(name, "OK", "Back") { component ? "Used by" : edit };
 
         if (views.CanDelete(name))
         {
@@ -90,17 +94,44 @@ internal sealed class UiViewBrowser(
 
             switch (response.ItemIndex)
             {
+                case 0 when component:
+                    ShowUsers(name, folder);
+                    break;
                 case 0:
                     Edit(name, folder);
                     break;
-                case 1:
+                case 1 when !IsNeeded(name, folder):
                     ShowMove(name, folder);
                     break;
-                case 2:
+                case 2 when !IsNeeded(name, folder):
                     ConfirmDelete(name, folder);
                     break;
             }
         });
+    }
+
+    private void ShowUsers(string name, string folder)
+    {
+        var users = views.UsersOf(name);
+        var message = users.Count == 0
+            ? "No view uses this component. Add it to one with \"Add\" in the editor."
+            : $"Used by {string.Join(", ", users)}.\nEdit the component from one of them.";
+
+        dialogs.Show(player, new MessageDialog(name, message, "OK"), _ => ShowView(name, folder));
+    }
+
+    // Moving or removing the file of a component would break the views which use it, unless another one takes its place.
+    private bool IsNeeded(string name, string folder)
+    {
+        var users = views.HasFallback(name) ? [] : views.UsersOf(name);
+
+        if (users.Count == 0)
+        {
+            return false;
+        }
+
+        ShowError($"\"{name}\" is used by {string.Join(", ", users)}.", () => ShowView(name, folder));
+        return true;
     }
 
     private void ShowMove(string name, string folder)

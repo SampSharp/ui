@@ -81,7 +81,8 @@ internal sealed class UiEditorService(
     private void Start<TModel>(Player player, EditorFile file, string? json, TModel sample, UiPlaceholders? placeholders = null)
         where TModel : class
     {
-        var document = EditorDocument.Load(json, sample, placeholders, ui == null ? null : () => ui.GetCulture(player));
+        var document = EditorDocument.Load(json, sample, placeholders, ui == null ? null : () => ui.GetCulture(player),
+            views);
 
         Find(player)?.Close(replaced: true);
 

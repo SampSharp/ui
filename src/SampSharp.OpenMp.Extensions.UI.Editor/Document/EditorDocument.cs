@@ -31,8 +31,12 @@ internal sealed partial class EditorDocument
     // The view, and the components which were opened from it.
     private readonly Stack<EditorScope> _scopes = new();
 
-    private EditorDocument(UiDocument document, Func<UiDocument, UiPrimitive[]> render, EditorScope root)
+    private EditorDocument(UiDocument document, Func<UiDocument, UiPrimitive[]> render, EditorScope root,
+        UiViewLibrary? library)
     {
+        _library = library;
+        document.AddShared(ReadShared);
+
         _scopes.Push(root);
         _document = document;
         _saved = document;
@@ -67,7 +71,7 @@ internal sealed partial class EditorDocument
     public bool CanRedo => _redo.Count > 0;
 
     public static EditorDocument Load<TModel>(string? json, TModel sample, UiPlaceholders? placeholders = null,
-        Func<CultureInfo>? culture = null) where TModel : class
+        Func<CultureInfo>? culture = null, UiViewLibrary? library = null) where TModel : class
     {
         var document = json == null ? new UiDocument { Model = typeof(TModel).FullName } : UiDocument.Parse(json);
 
@@ -76,7 +80,7 @@ internal sealed partial class EditorDocument
                 using var _ = new UiCulture(culture?.Invoke());
                 return UiDocumentLoader<TModel>.Load(x, placeholders).Render(sample);
             },
-            EditorScope.Root(sample, placeholders));
+            EditorScope.Root(sample, placeholders), library);
     }
 
     // Edits the component of an element, until Leave.
@@ -127,12 +131,13 @@ internal sealed partial class EditorDocument
     // Applies a change to a copy, which replaces the document only if it is valid.
     private void ChangeDocument(Action<UiDocument> change)
     {
-        var before = ToJson(_document);
-        var copy = UiDocument.Parse(before);
+        var before = State(_document);
+        var copy = Clone(_document);
         change(copy);
+        copy.AddShared(ReadShared);
 
         var preview = _render(copy);
-        if (ToJson(copy) == before)
+        if (State(copy) == before)
         {
             return;
         }

@@ -45,6 +45,77 @@ internal sealed class UiViewLibrary(IEnumerable<IUiViewStore>? stores = null, Sa
         return Stores.Count(x => x.Read(name) != null) > 1;
     }
 
+    // The component in a file of its own, or null if there is no such file.
+    public UiDocumentComponent? ReadComponent(string name)
+    {
+        if (_stores.Length == 0 || !UiViewName.IsValid(name) || ReadJson(name) is not { } json)
+        {
+            return null;
+        }
+
+        try
+        {
+            return UiDocumentComponent.Parse(json);
+        }
+        catch (UiDocumentException e)
+        {
+            throw new UiDocumentException($"\"{name}\" cannot be used as a component. {e.Message}", e);
+        }
+    }
+
+    // The files which can be used as a component: those which are not a view of a model.
+    public IReadOnlyList<string> ComponentFiles()
+    {
+        return _stores.Length == 0
+            ? []
+            : [.. ModelNames().Where(x => x.Value == null && IsComponent(x.Key)).Select(x => x.Key).Order(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    public bool IsComponent(string name)
+    {
+        try
+        {
+            return ReadComponent(name) != null;
+        }
+        catch (UiDocumentException)
+        {
+            return false;
+        }
+    }
+
+    // The views and component files which show the component of a file.
+    public IReadOnlyList<string> UsersOf(string name)
+    {
+        return
+        [
+            .. ModelNames().Where(x => x.Key != name && Uses(x.Key, x.Value, name)).Select(x => x.Key).Order(StringComparer.OrdinalIgnoreCase)
+        ];
+    }
+
+    private bool Uses(string view, string? model, string component)
+    {
+        var json = ReadJson(view)!;
+
+        try
+        {
+            if (model == null && IsComponent(view))
+            {
+                return UiDocumentComponent.Parse(json).Elements.Any(x => x.Component == component);
+            }
+
+            var document = UiDocument.Parse(json);
+
+            // A component in the view itself takes precedence over the file.
+            return document.Components?.ContainsKey(component) != true &&
+                   document.Elements.Concat(document.Components?.Values.SelectMany(x => x.Elements) ?? [])
+                       .Any(x => x.Component == component);
+        }
+        catch (UiDocumentException)
+        {
+            return false;
+        }
+    }
+
     public UiView<TModel> Get<TModel>(string? name) where TModel : class
     {
         name ??= NameFor(typeof(TModel));
@@ -60,6 +131,7 @@ internal sealed class UiViewLibrary(IEnumerable<IUiViewStore>? stores = null, Sa
             throw new UiDocumentException($"View \"{name}\" is a view of '{document.Model}', not of '{typeof(TModel).FullName}'.");
         }
 
+        document.AddShared(ReadComponent);
         var view = UiDocumentLoader<TModel>.Load(document);
 
         if (_cached)

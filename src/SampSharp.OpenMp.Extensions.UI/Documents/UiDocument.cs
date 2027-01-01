@@ -7,7 +7,7 @@ namespace SampSharp.Entities.SAMP.UI;
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed class UiDocument
 {
-    private static readonly JsonSerializerOptions _options = new()
+    internal static JsonSerializerOptions Options { get; } = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         ReadCommentHandling = JsonCommentHandling.Skip,
@@ -30,11 +30,51 @@ internal sealed class UiDocument
     // Parts which elements of the type "include" and "repeat" show, by name.
     public Dictionary<string, UiDocumentComponent>? Components { get; set; }
 
+    // The components which are not in the file itself, but in files of their own.
+    [JsonIgnore]
+    public HashSet<string> Shared { get; } = new(StringComparer.Ordinal);
+
+    // Adds the components which elements use and the file does not have, from their own files.
+    public void AddShared(Func<string, UiDocumentComponent?> read)
+    {
+        var pending = new Queue<(List<UiDocumentElement> Elements, bool Shared)>();
+        pending.Enqueue((Elements, false));
+
+        foreach (var (name, component) in Components ?? [])
+        {
+            pending.Enqueue((component.Elements, Shared.Contains(name)));
+        }
+
+        while (pending.TryDequeue(out var current))
+        {
+            foreach (var name in current.Elements.Select(x => x.Component).OfType<string>())
+            {
+                if (Components?.ContainsKey(name) == true)
+                {
+                    // A file cannot mean a component of the view which happens to use it.
+                    if (current.Shared && !Shared.Contains(name))
+                    {
+                        throw new UiDocumentException($"\"{name}\" is both a component of the view and one of a file.");
+                    }
+
+                    continue;
+                }
+
+                if (read(name) is { } component)
+                {
+                    (Components ??= []).Add(name, component);
+                    Shared.Add(name);
+                    pending.Enqueue((component.Elements, true));
+                }
+            }
+        }
+    }
+
     public static UiDocument Parse(string json)
     {
         try
         {
-            return JsonSerializer.Deserialize<UiDocument>(json, _options) ?? throw new UiDocumentException("The view file is empty.");
+            return JsonSerializer.Deserialize<UiDocument>(json, Options) ?? throw new UiDocumentException("The view file is empty.");
         }
         catch (JsonException e)
         {
