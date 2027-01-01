@@ -52,8 +52,7 @@ views and to properties of the model.
 ### Models which are components
 
 A view model can be a `Component`. Adding it to a player shows its view from the [view store](#view-models-and-the-view-store),
-and destroying it closes the view. This needs the `OnComponentAdded` and `OnComponentDestroying` events, which SampSharp
-does not raise yet; until it does, show such a view by code:
+and destroying it closes the view:
 
 ```csharp
 [UiModel]

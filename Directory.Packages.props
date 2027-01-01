@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <SampSharpVersion>1.0.0-prerelease3</SampSharpVersion>
+    <SampSharpVersion>1.0.0</SampSharpVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="SampSharp.OpenMp.Entities" Version="$(SampSharpVersion)" />
