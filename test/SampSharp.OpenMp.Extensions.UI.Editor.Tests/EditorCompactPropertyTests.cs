@@ -1,7 +1,7 @@
 using Shouldly;
 using Xunit;
 
-namespace SampSharp.Entities.SAMP.UI.Editor.Tests;
+namespace SampSharp.Entities.Extensions.UI.Editor.Tests;
 
 public class EditorCompactPropertyTests
 {

@@ -5,7 +5,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace SampSharp.Entities.SAMP.UI.Editor;
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 // Duplicating elements and the components which they are in.
 internal sealed partial class EditorDocument

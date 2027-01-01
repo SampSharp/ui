@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Reflection;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 // A binding to a property of a component of the player who looks, such as "{Score.Points}".
 internal static class UiComponentBinding

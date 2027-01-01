@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 // Makes a culture the current culture of the thread while a view is rendered, so that all formatting follows it.
 internal readonly struct UiCulture : IDisposable

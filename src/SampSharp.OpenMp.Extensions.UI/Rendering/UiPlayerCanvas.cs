@@ -1,4 +1,6 @@
-namespace SampSharp.Entities.SAMP.UI;
+using SampSharp.Entities.SAMP;
+
+namespace SampSharp.Entities.Extensions.UI;
 
 // The text draws of one player.
 internal sealed class UiPlayerCanvas(IUiSurface surface, Player player) : IUiCanvas

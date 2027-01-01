@@ -1,5 +1,5 @@
 {
-  "model": "SampSharp.Entities.SAMP.UI.Editor.ToolbarModel",
+  "model": "SampSharp.Entities.Extensions.UI.Editor.ToolbarModel",
   "elements": [
     {"type":"panel","rect":[0,0,480,47],"color":"#000000C8"},
     {"type":"include","rect":[5,3,20,13],"component":"arrow","source":"{Previous}"},

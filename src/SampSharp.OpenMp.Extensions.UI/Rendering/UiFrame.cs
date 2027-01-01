@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 // Where an element renders to: its primitives, what clicking each of them does and where the origin of its view is.
 internal readonly ref struct UiFrame

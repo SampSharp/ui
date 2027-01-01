@@ -1,4 +1,6 @@
-namespace SampSharp.Entities.SAMP.UI;
+using SampSharp.Entities.SAMP;
+
+namespace SampSharp.Entities.Extensions.UI;
 
 // The global text draws of one shared view, which are shown to its players.
 internal sealed class UiGlobalCanvas(IUiSurface surface) : IUiCanvas

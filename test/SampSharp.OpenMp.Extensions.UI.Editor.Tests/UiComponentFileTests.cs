@@ -1,10 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using SampSharp.Entities.SAMP;
 using SampSharp.OpenMp.Core.Api;
 using Shouldly;
 using Xunit;
+using DialogResponse = SampSharp.Entities.SAMP.DialogResponse;
 
-namespace SampSharp.Entities.SAMP.UI.Editor.Tests;
+namespace SampSharp.Entities.Extensions.UI.Editor.Tests;
 
 public sealed class UiComponentFileTests : IDisposable
 {

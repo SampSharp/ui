@@ -2,7 +2,7 @@ using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 /// <summary>
 /// Extension methods for adding the user interface services.

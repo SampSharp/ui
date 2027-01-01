@@ -1,4 +1,4 @@
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 // An element always renders the same number of primitives; hidden ones are marked invisible. This keeps the
 // primitives of a view at a fixed index, which is what updates and clicks rely on.

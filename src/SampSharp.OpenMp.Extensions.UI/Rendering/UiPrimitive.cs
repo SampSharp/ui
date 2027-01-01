@@ -1,6 +1,7 @@
 using System.Numerics;
+using SampSharp.Entities.SAMP;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 // The complete state of a single text draw. Comparing two states tells what needs to be sent to the player.
 internal readonly record struct UiPrimitive

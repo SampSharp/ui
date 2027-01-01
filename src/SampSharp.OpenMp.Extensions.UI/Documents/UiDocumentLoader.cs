@@ -2,8 +2,9 @@ using System.Globalization;
 using System.Numerics;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using SampSharp.Entities.SAMP;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 // Builds a view from a document, using the same builder as handwritten views.
 internal static class UiDocumentLoader<TModel> where TModel : class

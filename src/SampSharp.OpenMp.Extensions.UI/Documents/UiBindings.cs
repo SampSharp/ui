@@ -1,8 +1,9 @@
 using System.Globalization;
 using System.Reflection;
 using System.Text;
+using SampSharp.Entities.SAMP;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 // Turns the strings of a view file into bindings to members of the model. Names are checked when the file is loaded.
 internal static class UiBindings<TModel> where TModel : class

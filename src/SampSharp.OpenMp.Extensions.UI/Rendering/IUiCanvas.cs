@@ -1,4 +1,4 @@
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 // Where one view takes its text draws from: those of a player, or global ones.
 internal interface IUiCanvas

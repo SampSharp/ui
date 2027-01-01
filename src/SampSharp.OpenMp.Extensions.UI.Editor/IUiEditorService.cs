@@ -1,4 +1,6 @@
-namespace SampSharp.Entities.SAMP.UI.Editor;
+using SampSharp.Entities.SAMP;
+
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 /// <summary>
 /// Lets players edit <c>*.ui.json</c> files in game. The game mode decides which players may do so.

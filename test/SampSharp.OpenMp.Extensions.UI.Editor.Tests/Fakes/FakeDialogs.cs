@@ -1,6 +1,7 @@
+using SampSharp.Entities.SAMP;
 using Shouldly;
 
-namespace SampSharp.Entities.SAMP.UI.Editor.Tests;
+namespace SampSharp.Entities.Extensions.UI.Editor.Tests;
 
 internal sealed class FakeDialogs : IDialogService
 {

@@ -1,6 +1,7 @@
 using System.Globalization;
+using SampSharp.Entities.SAMP;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 /// <summary>
 /// A view which is shown to a player.

@@ -1,4 +1,6 @@
-namespace SampSharp.Entities.SAMP.UI;
+using SampSharp.Entities.SAMP;
+
+namespace SampSharp.Entities.Extensions.UI;
 
 // The game turns transparency off after it draws the box of a text draw, so that sprites which follow become opaque. It is
 // turned on again when the game writes the text which is waiting, which a change of font file forces. So an empty text in a

@@ -1,5 +1,5 @@
 using SampSharp.Entities;
-using SampSharp.Entities.SAMP.UI;
+using SampSharp.Entities.Extensions.UI;
 
 namespace TestMode.UI;
 

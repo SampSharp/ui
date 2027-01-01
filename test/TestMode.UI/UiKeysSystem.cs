@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 using SampSharp.Entities;
 using SampSharp.Entities.SAMP;
 using SampSharp.Entities.SAMP.Commands;
-using SampSharp.Entities.SAMP.UI;
+using SampSharp.Entities.Extensions.UI;
 
 namespace TestMode.UI;
 

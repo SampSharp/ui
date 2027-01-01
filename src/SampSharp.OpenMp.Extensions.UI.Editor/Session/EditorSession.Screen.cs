@@ -1,6 +1,7 @@
 using System.Numerics;
+using SampSharp.Entities.SAMP;
 
-namespace SampSharp.Entities.SAMP.UI.Editor;
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 // What the editor shows in its modes. The layout is in EditorViews; here are the models of the views.
 internal sealed partial class EditorSession

@@ -1,5 +1,5 @@
 using System.Numerics;
 
-namespace SampSharp.Entities.SAMP.UI.Editor;
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 internal sealed record RotatorRowModel(string Label, Action Less, Action More);

@@ -1,4 +1,6 @@
-namespace SampSharp.Entities.SAMP.UI.Editor;
+using SampSharp.Entities.SAMP;
+
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 // Pages of previews of the sprites or models which match a search.
 internal sealed partial class EditorSession

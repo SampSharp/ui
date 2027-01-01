@@ -1,4 +1,6 @@
-namespace SampSharp.Entities.SAMP.UI;
+using SampSharp.Entities.SAMP;
+
+namespace SampSharp.Entities.Extensions.UI;
 
 // Separates the logic of views from the text draws, so it can be tested without a server.
 internal interface IUiSurface

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 // The content of a *.ui.json file.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

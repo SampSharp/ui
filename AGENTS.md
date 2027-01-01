@@ -36,7 +36,7 @@ Both libraries keep one type per file, in folders by subject. The namespace does
 
 ## Code conventions
 
-- `.editorconfig` is authoritative. Namespace `SampSharp.Entities.SAMP.UI`.
+- `.editorconfig` is authoritative. Namespace `SampSharp.Entities.Extensions.UI`.
 - Name tests `<subject>_should_<scenario>`.
 
 ## Building and testing

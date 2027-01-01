@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 // Who wants to know that a model changed. It does not keep the model alive.
 internal static class UiChanges

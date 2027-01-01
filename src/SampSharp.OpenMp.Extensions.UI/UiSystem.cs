@@ -1,4 +1,6 @@
-namespace SampSharp.Entities.SAMP.UI;
+using SampSharp.Entities.SAMP;
+
+namespace SampSharp.Entities.Extensions.UI;
 
 internal sealed class UiSystem(UiService uiService, UiComponentViews components) : ITickingSystem
 {

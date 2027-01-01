@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <Description>In-game editor for the views of SampSharp.OpenMp.Extensions.UI. Meant for development servers.</Description>
-    <RootNamespace>SampSharp.Entities.SAMP.UI.Editor</RootNamespace>
+    <RootNamespace>SampSharp.Entities.Extensions.UI.Editor</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>

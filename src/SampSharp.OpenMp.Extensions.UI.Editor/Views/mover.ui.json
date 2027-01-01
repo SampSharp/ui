@@ -1,5 +1,5 @@
 {
-  "model": "SampSharp.Entities.SAMP.UI.Editor.MoverPanelModel",
+  "model": "SampSharp.Entities.Extensions.UI.Editor.MoverPanelModel",
   "elements": [
     {"type":"panel","rect":[0,0,220,140],"color":"#14141EE6"},
     {"type":"text","rect":[5,5,210,9],"text":"{Values}","height":8,"align":"Center"},

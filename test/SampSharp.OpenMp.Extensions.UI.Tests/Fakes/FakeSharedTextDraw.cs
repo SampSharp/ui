@@ -1,4 +1,6 @@
-namespace SampSharp.Entities.SAMP.UI.Tests;
+using SampSharp.Entities.SAMP;
+
+namespace SampSharp.Entities.Extensions.UI.Tests;
 
 internal sealed class FakeSharedTextDraw(UiPrimitive state, int order) : IUiSharedTextDraw
 {

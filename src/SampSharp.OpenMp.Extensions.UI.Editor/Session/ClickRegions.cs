@@ -1,4 +1,4 @@
-namespace SampSharp.Entities.SAMP.UI.Editor;
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 // A client does not reliably pick the topmost of overlapping clickable text draws, so the click areas must not overlap.
 internal static class ClickRegions

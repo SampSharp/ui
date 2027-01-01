@@ -1,7 +1,8 @@
 using System.Reflection;
 using Microsoft.Extensions.Logging;
+using SampSharp.Entities.SAMP;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 // Shows the view of each view model component which belongs to a player, for as long as the component exists. The
 // component may be on the player or on an entity below the player; the view is a child of that entity.

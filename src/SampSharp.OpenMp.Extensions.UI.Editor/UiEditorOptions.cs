@@ -1,4 +1,4 @@
-namespace SampSharp.Entities.SAMP.UI.Editor;
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 /// <summary>
 /// Options of the user interface editor.

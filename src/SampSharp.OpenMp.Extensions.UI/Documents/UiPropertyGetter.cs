@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 // Reads a property through a delegate, which is much cheaper than reflection. Bindings are read on every render.
 internal static class UiPropertyGetter

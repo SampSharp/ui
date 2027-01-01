@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 // A number in a view file: fixed, or bound to a property of the model such as "{Width}".
 [JsonConverter(typeof(UiNumberConverter))]

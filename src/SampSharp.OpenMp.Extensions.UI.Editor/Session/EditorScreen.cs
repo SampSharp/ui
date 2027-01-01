@@ -1,4 +1,6 @@
-namespace SampSharp.Entities.SAMP.UI.Editor;
+using SampSharp.Entities.SAMP;
+
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 // What a player sees of the editor: the edited view, with the toolbar or a panel on top of it.
 internal sealed class EditorScreen(IUiSurface surface, Player player, EntityId parent)

@@ -1,7 +1,8 @@
 using System.Numerics;
+using SampSharp.Entities.SAMP;
 using SampSharp.OpenMp.Core.Api;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 internal sealed class TextDrawSurface(IWorldService worldService) : IUiSurface
 {

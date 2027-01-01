@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 // Stands in for the values which a model without sample data does not have, so that its view can be seen while editing.
 internal sealed class UiPlaceholders(IServiceProvider services)

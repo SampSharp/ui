@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace SampSharp.Entities.SAMP.UI.Editor;
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 // The elements which are being edited: those of the view, or those of a component which it contains.
 internal sealed class EditorScope

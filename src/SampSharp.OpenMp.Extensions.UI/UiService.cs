@@ -1,8 +1,9 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using Microsoft.Extensions.Logging;
+using SampSharp.Entities.SAMP;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 internal sealed class UiService(IUiSurface surface, IEntityManager entities, UiViewLibrary? views = null,
     ILogger<UiService>? logger = null) : IUiService

@@ -1,6 +1,7 @@
 using System.Globalization;
+using SampSharp.Entities.SAMP;
 
-namespace SampSharp.Entities.SAMP.UI.Editor;
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 // Buttons which turn and zoom a model preview. The change is shown, but not applied until it is confirmed.
 internal sealed partial class EditorSession

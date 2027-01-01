@@ -1,9 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using SampSharp.Entities.SAMP;
 using Shouldly;
 using Xunit;
 
-namespace SampSharp.Entities.SAMP.UI.Tests;
+namespace SampSharp.Entities.Extensions.UI.Tests;
 
 public sealed class UiViewStoreTests : IDisposable
 {

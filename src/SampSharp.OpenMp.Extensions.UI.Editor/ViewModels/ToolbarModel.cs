@@ -1,4 +1,4 @@
-namespace SampSharp.Entities.SAMP.UI.Editor;
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 // The buttons are grouped by what they work on: the selection, the elements, the history and the file.
 internal sealed record ToolbarModel(
