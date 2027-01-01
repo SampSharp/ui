@@ -116,13 +116,18 @@ internal static class UiBindings<TModel> where TModel : class
         if (name.Contains('.'))
         {
             var (member, find) = UiComponentBinding.Parse(name);
-            return (member, _ => find() is { } component ? member.GetValue(component) : null);
+            var readMember = UiPropertyGetter.Create(member);
+            return (member, _ => find() is { } component ? readMember(component) : null);
         }
 
         var property = Property(name);
-        return placeholders == null
-            ? (property, model => property.GetValue(model))
-            : (property, model => UiPlaceholders.Read(property, model));
+        if (placeholders != null)
+        {
+            return (property, model => UiPlaceholders.Read(property, model));
+        }
+
+        var get = UiPropertyGetter.Create(property);
+        return (property, model => get(model));
     }
 
     private static readonly MethodInfo _invokeWithComponent =
@@ -143,9 +148,11 @@ internal static class UiBindings<TModel> where TModel : class
             ? null
             : _invokeWithComponent.MakeGenericMethod(component).CreateDelegate<Action<Delegate, UiInstance>>();
 
+        var read = UiPropertyGetter.Create(property);
+
         return (instance =>
         {
-            switch (property.GetValue(instance.Model))
+            switch (read(instance.Model))
             {
                 case Action action:
                     action();
@@ -157,7 +164,7 @@ internal static class UiBindings<TModel> where TModel : class
                     withComponent?.Invoke(action, instance);
                     break;
             }
-        }, model => property.GetValue(model) != null);
+        }, model => read(model) != null);
     }
 
     public static bool IsClick(Type type)

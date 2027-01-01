@@ -124,7 +124,7 @@ public class UiSharedViewTests
     {
         var more = extra == null ? "" : $", {extra}";
 
-        return _service.ShowShared(UiView.Parse<Model>($$"""
+        return _service.CreateShared(UiView.Parse<Model>($$"""
             { "elements": [ { "type": "text", "rect": [0, 0, 60, 10], "text": "{Title}" }{{more}} ] }
             """), _model);
     }

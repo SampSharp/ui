@@ -8,8 +8,8 @@ internal interface IUiSharedTextDraw
     // Clients draw global text draws in this order, and all of them below the player text draws.
     int Order { get; }
 
-    // Changes what it shows; players need to be shown it again to see all of the change.
-    void Apply(in UiPrimitive state);
+    // Changes what it shows. True if players need to be shown it again to see all of the change.
+    bool Apply(in UiPrimitive state, UiPrimitive? previous);
 
     void Show(Player player);
 

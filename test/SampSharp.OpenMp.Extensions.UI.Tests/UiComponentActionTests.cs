@@ -19,7 +19,7 @@ public class UiComponentActionTests
         var first = TestPlayer.Add(_surface.Entities);
         var second = TestPlayer.Add(_surface.Entities);
         var score = _surface.Entities.AddComponent<Score>(second.Entity);
-        var board = _service.ShowShared(View, new Model());
+        var board = _service.CreateShared(View, new Model());
         board.Add(first);
         board.Add(second);
 

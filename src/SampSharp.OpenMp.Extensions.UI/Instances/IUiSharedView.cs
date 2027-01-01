@@ -6,4 +6,7 @@ internal interface IUiSharedView
     void Redraw();
 
     bool Click(Player player, EntityId element);
+
+    // Removes it from the screens of all players, because its entity is destroyed.
+    void Discard();
 }

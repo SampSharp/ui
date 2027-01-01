@@ -10,7 +10,8 @@ internal sealed class TextDrawSurface(IWorldService worldService) : IUiSurface
 
     public IUiHandle? TryCreate(Player player, EntityId parent, int above)
     {
-        if (!Taken(player).Skip(above + 1).Contains(false))
+        // Checked up front, as creating a text draw in a full pool fails.
+        if (!HasFree(Pool(player), above))
         {
             return null;
         }
@@ -41,7 +42,7 @@ internal sealed class TextDrawSurface(IWorldService worldService) : IUiSurface
         }
     }
 
-    public IUiSharedTextDraw? TryCreateShared(in UiPrimitive state, int above)
+    public IUiSharedTextDraw? TryCreateShared(in UiPrimitive state, EntityId parent, int above)
     {
         // As with player text draws, the lower IDs are held until one above is reached.
         var below = new List<TextDraw>();
@@ -50,12 +51,12 @@ internal sealed class TextDrawSurface(IWorldService worldService) : IUiSurface
         {
             while (true)
             {
-                var textDraw = worldService.CreateTextDraw(state.Position, state.Text);
+                var textDraw = worldService.CreateTextDraw(state.Position, state.Text, parent);
 
                 if (textDraw.Id > above)
                 {
                     var shared = new Shared(textDraw);
-                    shared.Apply(state);
+                    shared.Apply(state, null);
                     return shared;
                 }
 
@@ -77,39 +78,59 @@ internal sealed class TextDrawSurface(IWorldService worldService) : IUiSurface
 
     public int Free(Player player)
     {
-        return Taken(player).Count(x => !x);
-    }
-
-    // Whether each ID of the player is in use. Checked up front, as creating a text draw in a full pool fails.
-    private static bool[] Taken(Player player)
-    {
-        IPlayer native = player;
-
-        if (!native.TryQueryExtension<IPlayerTextDrawData>(out var data))
-        {
-            throw new InvalidOperationException("Missing text draw data");
-        }
-
-        var pool = data.AsPool();
-        var taken = new bool[PoolSize];
+        var pool = Pool(player);
+        var free = 0;
 
         for (var id = 0; id < PoolSize; id++)
         {
-            taken[id] = pool.Get(id).HasValue;
+            if (!pool.Get(id).HasValue)
+            {
+                free++;
+            }
         }
 
-        return taken;
+        return free;
+    }
+
+    // Stops at the first free one, which is usually the one right after "above".
+    private static bool HasFree(IPool<IPlayerTextDraw> pool, int above)
+    {
+        for (var id = above + 1; id < PoolSize; id++)
+        {
+            if (!pool.Get(id).HasValue)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static IPool<IPlayerTextDraw> Pool(Player player)
+    {
+        IPlayer native = player;
+
+        return native.TryQueryExtension<IPlayerTextDrawData>(out var data)
+            ? data.AsPool()
+            : throw new InvalidOperationException("Missing text draw data");
     }
 
     private sealed class Shared(TextDraw textDraw) : IUiSharedTextDraw
     {
         private readonly bool _proportional = textDraw.Proportional;
 
-        public void Apply(in UiPrimitive state)
+        public bool Apply(in UiPrimitive state, UiPrimitive? previous)
         {
             if (!textDraw.IsComponentAlive)
             {
-                return;
+                return false;
+            }
+
+            // Changing the text is sent to the players who see the text draw.
+            if (previous is { } old && old with { Text = state.Text } == state)
+            {
+                textDraw.Text = state.Text;
+                return false;
             }
 
             textDraw.Position = state.Position;
@@ -146,6 +167,8 @@ internal sealed class TextDrawSurface(IWorldService worldService) : IUiSurface
             {
                 textDraw.BackColor = state.OutlineColor ?? Color.Black;
             }
+
+            return true;
         }
 
         public EntityId Id { get; } = textDraw.Entity;

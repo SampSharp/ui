@@ -7,7 +7,7 @@ namespace SampSharp.Entities.SAMP.UI;
 /// the view, which a project sets with
 /// <c>&lt;EmbeddedResource Include="Views/**/*.ui.json" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" /&gt;</c>.
 /// </summary>
-public class UiResourceViewStore : IUiViewStore
+public sealed class UiResourceViewStore : IUiViewStore
 {
     private const string Extension = ".ui.json";
     private readonly Assembly _assembly;

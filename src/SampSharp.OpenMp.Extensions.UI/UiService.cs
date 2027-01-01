@@ -10,9 +10,11 @@ internal sealed class UiService(IUiSurface surface, IEntityManager entities, UiV
     private static readonly Action<ILogger, string, Exception?> _warning =
         LoggerMessage.Define<string>(LogLevel.Warning, new EventId(1, "Ui"), "{Message}");
 
+    private static readonly Action<ILogger, Exception?> _couldNotUpdate =
+        LoggerMessage.Define(LogLevel.Error, new EventId(2, "UiUpdate"), "Could not update a view.");
+
     private readonly UiViewLibrary _views = views ?? new UiViewLibrary();
-    private readonly ConcurrentQueue<UiInstance> _dirty = new();
-    private readonly List<IUiSharedView> _shared = [];
+    private readonly ConcurrentQueue<IUiRenderer> _dirty = new();
 
     public CultureInfo Culture
     {
@@ -27,9 +29,9 @@ internal sealed class UiService(IUiSurface surface, IEntityManager entities, UiV
                 view.Instance?.Redraw();
             }
 
-            foreach (var view in _shared)
+            foreach (var shared in entities.GetComponents<UiSharedViewComponent>())
             {
-                view.Redraw();
+                shared.View?.Redraw();
             }
         }
     } = CultureInfo.InvariantCulture;
@@ -72,49 +74,63 @@ internal sealed class UiService(IUiSurface surface, IEntityManager entities, UiV
         return Show(player, view, model, host);
     }
 
-    public UiSharedInstance<TModel> ShowShared<TModel>(UiView<TModel> view, TModel model) where TModel : class
+    public UiSharedInstance<TModel> CreateShared<TModel>(UiView<TModel> view, TModel model) where TModel : class
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(model);
 
-        var global = new UiGlobalSurface(surface);
-        UiSharedInstance<TModel> result = null!;
-
-        result = new UiSharedInstance<TModel>(model, global,
-            () => new UiInstance<TModel>(global, null!, default, view, model, part: UiPart.Shared)
-            {
-                Invalidated = _dirty.Enqueue,
-                Culture = () => Culture
-            },
-            player =>
-            {
-                var host = entities.AddComponent<UiViewComponent>(EntityId.NewEntityId(), player.Entity);
-                return Show(player, view, model, host, result);
-            },
-            (shared, active) =>
-            {
-                if (active)
-                {
-                    _shared.Add(shared);
-                }
-                else
-                {
-                    _shared.Remove(shared);
-                }
-            });
-
-        return result;
+        return new UiSharedInstance<TModel>(this, view, model);
     }
 
-    public UiSharedInstance<TModel> ShowShared<TModel>(TModel model) where TModel : class
+    public UiSharedInstance<TModel> CreateShared<TModel>(TModel model) where TModel : class
     {
-        return ShowShared(_views.Get<TModel>(null), model);
+        return CreateShared(_views.Get<TModel>(null), model);
     }
 
-    public UiSharedInstance<TModel> ShowShared<TModel>(string view, TModel model) where TModel : class
+    public UiSharedInstance<TModel> CreateShared<TModel>(string view, TModel model) where TModel : class
     {
         ArgumentException.ThrowIfNullOrEmpty(view);
-        return ShowShared(_views.Get<TModel>(view), model);
+        return CreateShared(_views.Get<TModel>(view), model);
+    }
+
+    // The entity of a shared view, while it is on a screen.
+    internal UiSharedViewComponent CreateSharedView(IUiSharedView view)
+    {
+        var component = entities.AddComponent<UiSharedViewComponent>(EntityId.NewEntityId());
+        component.View = view;
+        return component;
+    }
+
+    internal void DestroySharedView(UiSharedViewComponent component)
+    {
+        if (component.IsComponentAlive)
+        {
+            entities.Destroy(component.Entity);
+        }
+    }
+
+    internal UiGlobalCanvas CreateCanvas()
+    {
+        return new UiGlobalCanvas(surface);
+    }
+
+    // The renderer of the part of a shared view which is the same for everyone.
+    internal UiRenderer<TModel> CreateRenderer<TModel>(IUiCanvas canvas, EntityId parent, UiView<TModel> view, TModel model)
+        where TModel : class
+    {
+        return new UiRenderer<TModel>(canvas, parent, view, model, UiPart.Shared)
+        {
+            Invalidated = _dirty.Enqueue,
+            Culture = () => Culture
+        };
+    }
+
+    // The part of a shared view which a player has of their own.
+    internal UiInstance<TModel> ShowPersonal<TModel>(Player player, UiView<TModel> view, UiSharedInstance<TModel> shared)
+        where TModel : class
+    {
+        var host = entities.AddComponent<UiViewComponent>(EntityId.NewEntityId(), player.Entity);
+        return Show(player, view, shared.Model, host, shared);
     }
 
     // Shows the view in an entity which was already made for it.
@@ -122,34 +138,25 @@ internal sealed class UiService(IUiSurface surface, IEntityManager entities, UiV
         UiSharedInstance<TModel>? shared = null) where TModel : class
     {
         var entity = host.Entity;
-        UiInstance<TModel> instance;
-
-        try
+        var instance = new UiInstance<TModel>(surface, player, entity, view, model,
+            shared == null ? UiPart.All : UiPart.Personal)
         {
-            instance = new UiInstance<TModel>(surface, player, entity, view, model,
-                shared == null ? UiPart.All : UiPart.Personal)
+            Invalidated = _dirty.Enqueue,
+            Detach = () =>
             {
-                Invalidated = _dirty.Enqueue,
-                Closed = _ =>
+                entities.Destroy(entity);
+                shared?.Forget(player);
+            },
+            Culture = () => GetCulture(player),
+            Needed = shared == null ? null : () => shared.HasPersonal,
+            Warned = message =>
+            {
+                if (logger != null)
                 {
-                    entities.Destroy(entity);
-                    shared?.Forget(player);
-                },
-                Culture = () => GetCulture(player),
-                Warned = message =>
-                {
-                    if (logger != null)
-                    {
-                        _warning(logger, message, null);
-                    }
+                    _warning(logger, message, null);
                 }
-            };
-        }
-        catch
-        {
-            entities.Destroy(entity);
-            throw;
-        }
+            }
+        };
 
         host.Instance = instance;
 
@@ -180,17 +187,28 @@ internal sealed class UiService(IUiSurface surface, IEntityManager entities, UiV
     public void Flush()
     {
         // Instances which are changed while flushing are handled on the next tick.
-        for (var count = _dirty.Count; count > 0 && _dirty.TryDequeue(out var instance); count--)
+        for (var count = _dirty.Count; count > 0 && _dirty.TryDequeue(out var renderer); count--)
         {
-            instance.Flush();
+            try
+            {
+                renderer.Flush();
+            }
+            // Not thrown, so that the other views are still updated.
+            catch (Exception e)
+            {
+                if (logger != null)
+                {
+                    _couldNotUpdate(logger, e);
+                }
+            }
         }
     }
 
     public void ClickShared(Player player, EntityId element)
     {
-        foreach (var view in _shared.ToArray())
+        foreach (var shared in entities.GetComponents<UiSharedViewComponent>())
         {
-            if (view.Click(player, element))
+            if (shared.View?.Click(player, element) == true)
             {
                 return;
             }

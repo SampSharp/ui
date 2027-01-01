@@ -200,8 +200,9 @@ internal static class UiDocumentLoader<TModel> where TModel : class
     {
         var view = Component<TChild>(document, element, component, containers, placeholders);
         var placeholder = placeholders?.Create(typeof(TChild)) as TChild;
+        var read = source == null ? null : UiPropertyGetter.Create(source);
 
-        ui.Include(view, model => (TChild?)(source == null ? model : source.GetValue(model)) ?? placeholder,
+        ui.Include(view, model => (TChild?)(read == null ? model : read(model)) ?? placeholder,
             ui.Bind(model => Origin(rect.Get(model))), visible);
     }
 
@@ -220,6 +221,7 @@ internal static class UiDocumentLoader<TModel> where TModel : class
 
         var view = Component<TChild>(document, element, component, containers, placeholders);
         var placeholder = placeholders?.Create(typeof(TChild)) as TChild;
+        var read = UiPropertyGetter.Create(source);
 
         for (var i = 0; i < count; i++)
         {
@@ -228,7 +230,7 @@ internal static class UiDocumentLoader<TModel> where TModel : class
             ui.Include(view,
                 model =>
                 {
-                    var items = source.GetValue(model) as IReadOnlyList<TChild>;
+                    var items = read(model) as IReadOnlyList<TChild>;
 
                     if (items is { Count: > 0 })
                     {

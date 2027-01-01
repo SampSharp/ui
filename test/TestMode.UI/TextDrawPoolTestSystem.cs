@@ -65,7 +65,7 @@ public class TextDrawPoolTestSystem(IWorldService world, IEntityManager entities
     [PlayerCommand("uiboard")]
     public void Board(Player player, IUiService uiService)
     {
-        _shared ??= uiService.ShowShared(_board, new BoardModel());
+        _shared ??= uiService.CreateShared(_board, new BoardModel());
 
         if (_shared.Players.Contains(player))
         {

@@ -38,7 +38,7 @@ internal sealed class FakeSurface : IUiSurface
 
     public int SharedCapacity { get; set; } = 2048;
 
-    public IUiSharedTextDraw? TryCreateShared(in UiPrimitive state, int above)
+    public IUiSharedTextDraw? TryCreateShared(in UiPrimitive state, EntityId parent, int above)
     {
         var used = Shared.Where(x => !x.Destroyed).Select(x => x.Order).ToHashSet();
         var order = 0;
@@ -53,7 +53,7 @@ internal sealed class FakeSurface : IUiSurface
             return null;
         }
 
-        var textDraw = new FakeSharedTextDraw(state, order);
+        var textDraw = new FakeSharedTextDraw(state, order) { Parent = parent };
         Shared.Add(textDraw);
         return textDraw;
     }

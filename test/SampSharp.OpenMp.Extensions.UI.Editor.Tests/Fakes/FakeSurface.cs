@@ -34,5 +34,10 @@ internal sealed class FakeSurface : IUiSurface
         return null;
     }
 
+    public IUiSharedTextDraw? TryCreateShared(in UiPrimitive state, EntityId parent, int above)
+    {
+        return null;
+    }
+
     private sealed class FakeTextDraw : Component;
 }
