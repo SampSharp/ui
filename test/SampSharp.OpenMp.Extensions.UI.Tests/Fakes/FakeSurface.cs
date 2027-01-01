@@ -8,17 +8,47 @@ internal sealed class FakeSurface : IUiSurface
     public IEntityManager Entities { get; } = (IEntityManager)Activator.CreateInstance(
         typeof(IEntityManager).Assembly.GetType("SampSharp.Entities.EntityManager", true)!)!;
 
-    public IReadOnlyList<IUiHandle> Create(Player player, int count, EntityId parent)
-    {
-        var created = Enumerable.Range(0, count).Select(_ => new FakeHandle(Entities)).ToList();
+    // The number of text draws which a player has.
+    public int Capacity { get; set; } = 256;
 
-        foreach (var handle in created)
+    public IUiHandle? TryCreate(Player player, EntityId parent, int above)
+    {
+        var used = Handles.Where(x => !x.Destroyed).Select(x => x.Order).ToHashSet();
+
+        for (var order = above + 1; order < Capacity; order++)
         {
-            Entities.AddComponent<FakeTextDraw>(handle.Id, parent);
+            if (!used.Contains(order))
+            {
+                var handle = new FakeHandle(Entities, order);
+                Entities.AddComponent<FakeTextDraw>(handle.Id, parent);
+                Handles.Add(handle);
+                return handle;
+            }
         }
 
-        Handles.AddRange(created);
-        return created;
+        return null;
+    }
+
+    public List<FakeSharedTextDraw> Shared { get; } = [];
+
+    public IUiSharedTextDraw? TryCreateShared(in UiPrimitive state, int above)
+    {
+        var used = Shared.Where(x => !x.Destroyed).Select(x => x.Order).ToHashSet();
+        var order = 0;
+
+        while (used.Contains(order))
+        {
+            order++;
+        }
+
+        if (order <= above)
+        {
+            return null;
+        }
+
+        var textDraw = new FakeSharedTextDraw(state, order);
+        Shared.Add(textDraw);
+        return textDraw;
     }
 
     private sealed class FakeTextDraw : Component;

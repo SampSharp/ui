@@ -56,4 +56,28 @@ public interface IUiService
     /// <returns>The shown instance of the view.</returns>
     /// <exception cref="UiDocumentException">There is no such view, it is of another model, or it is invalid.</exception>
     UiInstance<TModel> Show<TModel>(Player player, string view, TModel model) where TModel : class;
+
+    /// <summary>
+    /// Makes a view with one model to show to a number of players, see <see cref="UiSharedInstance{TModel}.Add" />.
+    /// </summary>
+    /// <typeparam name="TModel">The type of the model.</typeparam>
+    /// <param name="view">The view to show.</param>
+    /// <param name="model">The model which provides the values of the view.</param>
+    /// <returns>The shared view, which is not shown to anyone yet.</returns>
+    UiSharedInstance<TModel> ShowShared<TModel>(UiView<TModel> view, TModel model) where TModel : class;
+
+    /// <inheritdoc cref="ShowShared{TModel}(UiView{TModel}, TModel)" />
+    /// <summary>
+    /// Makes a shared view of the view of the <see cref="IUiViewStore" /> which belongs to the type of the model.
+    /// </summary>
+    UiSharedInstance<TModel> ShowShared<TModel>(TModel model) where TModel : class;
+
+    /// <summary>
+    /// Makes a shared view of a view of the <see cref="IUiViewStore" />.
+    /// </summary>
+    /// <typeparam name="TModel">The type of the model.</typeparam>
+    /// <param name="view">The name of the view, such as <c>"shops/main"</c>.</param>
+    /// <param name="model">The model which provides the values of the view.</param>
+    /// <returns>The shared view, which is not shown to anyone yet.</returns>
+    UiSharedInstance<TModel> ShowShared<TModel>(string view, TModel model) where TModel : class;
 }

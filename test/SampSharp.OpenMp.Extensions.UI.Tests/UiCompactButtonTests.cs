@@ -52,20 +52,23 @@ public class UiCompactButtonTests
     }
 
     [Fact]
-    public void Refresh_should_make_the_text_draws_again_when_a_box_appears()
+    public void Refresh_should_move_text_draws_up_when_a_box_appears_below_them()
     {
         var model = new Model();
         var instance = Show("""
             { "type": "text", "rect": [0, 0, 60, 10], "text": "a", "box": "#000000", "visible": "{Boxed}" },
             { "type": "panel", "rect": [0, 20, 10, 10], "color": "#00000080" }
             """, model);
-        _surface.Handles.Count.ShouldBe(2);
+        _surface.Handles.Count.ShouldBe(1);
 
         model.Boxed = true;
         instance.Refresh();
 
         _surface.Handles.Count(x => !x.Destroyed).ShouldBe(3);
-        _surface.Handles.Where(x => x.Destroyed).Count().ShouldBe(2);
+        var live = _surface.Handles.Where(x => !x.Destroyed).OrderBy(x => x.Order).ToList();
+        live[0].Applied[^1].BoxColor.ShouldNotBeNull();
+        live[1].Applied[^1].Text.ShouldBe("_");
+        live[2].Applied[^1].Font.ShouldBe(TextDrawFont.DrawSprite);
     }
 
     private UiInstance<Model> Show(string elements, Model model)

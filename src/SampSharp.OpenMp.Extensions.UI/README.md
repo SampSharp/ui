@@ -96,8 +96,32 @@ set with a `UiProgressBarStyle`, in a view file with `direction` (`Right`, `Left
 or `[0, 0]` for none), `borderColor` and `background`. In a view file `value` is a number or a `{Property}`, and `max` is
 100 unless it is given.
 
-A player can have at most 256 player text draws. A panel, line of text, sprite or preview uses one, a button two and a
-progress bar up to three.
+A player can have at most 256 player text draws. A visible panel, line of text, sprite or preview uses one, a button two
+and a progress bar up to three. Hidden elements use none: all views of a player share the text draws, which are taken and
+given back as elements appear and disappear. When a player has none left, showing or refreshing a view throws an
+`InvalidOperationException`.
+
+## Shared views
+
+`ShowShared` makes a view with one model for a number of players, such as a scoreboard:
+
+```csharp
+var board = uiService.ShowShared("scoreboard", new ScoreboardModel());
+board.Add(player);
+board.Remove(player);
+board.Close();
+```
+
+1. Its elements are global text draws, which all players see the same. A change of the model is shown to all of them.
+2. An element with `"personal": true`, or in code within `ui.Personal(...)`, is a player text draw: each player has their
+   own.
+3. An element which shows a component of the player, such as `{Score.Points}`, is personal by itself. The component has a
+   name which no other component has. A player without it sees nothing there.
+4. Personal elements are drawn on top of the shared ones, so what lies on top of a personal element is personal too.
+   You only need `"personal": true` for an element which differs per player for another reason.
+
+Buttons work as in other views: the handler receives the instance of the player who clicked, or the component of that
+player. The shared elements use the global text draws of the server, of which there are 2048.
 
 ## Components and lists
 
@@ -113,7 +137,7 @@ private static readonly UiView<Shop> Shop = UiView.Create<Shop>(ui => ui
 ```
 
 - `ui.Bind` binds any value, including the rectangle of an element.
-- A list has a fixed number of slots, as text draws are created when the view is shown. Unused slots are hidden.
+- A list has a fixed number of slots. Unused slots are hidden and use no text draws.
 - A click in a component calls it with a `UiInstance` of the model of the component.
 - Changes of the model of a component are shown like those of the model of the view.
 - `Panel`, `Sprite` and `PreviewModel` take a `click` to become clickable, and like buttons an `enabled`.
@@ -169,7 +193,8 @@ services.AddUiViewResources(typeof(Startup).Assembly);
 
 A view can also be loaded from a `*.ui.json` file with `UiView.Parse<HudModel>(File.ReadAllText(path))`. Texts may contain
 properties of the model (`"Health: {Health:0}"`), `click` names a property of the model which holds what happens: an `Action`,
-`Action<Player>` or `Action<UiInstance>`. While it is `null` the element cannot be clicked. See `test/TestMode.UI/views/hud.ui.json` for an example. Names are checked when
+`Action<UiInstance>` or an action of a component of the player, such as `Action<Player>` or `Action<PlayerScore>`: it
+receives the component of the player who clicked, and the click is ignored with a warning if the player has none. While it is `null` the element cannot be clicked. See `test/TestMode.UI/views/hud.ui.json` for an example. Names are checked when
 the file is loaded.
 
 In code, `UiTextStyle.BoxColor` puts a box behind a text; in a view file this is `"box":"#00000080"`. The box is as high as
@@ -201,7 +226,8 @@ A view file can have `components`, which elements of the type `include` or `repe
 - `repeat` shows one for each item of the list in `source`, at most `count` of them, in a grid of `columns` wide. The
   width and height of `rect` are the size of a cell. Replace the list or call `Refresh` after changing its items.
 
-`click` names a property of the model which holds what happens: an `Action`, an `Action<Player>` or an `Action<UiInstance>`.
+`click` names a property of the model which holds what happens: an `Action`, an `Action<UiInstance>` or an action of a
+component of the player.
 While it is `null` the element cannot be clicked. Buttons need it; panels, sprites and preview models become clickable with
 it. `enabled` binds a boolean which also turns the click off, and the `color` of a button is that of its caption.
 

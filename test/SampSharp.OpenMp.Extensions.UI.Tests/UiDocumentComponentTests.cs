@@ -32,10 +32,9 @@ public class UiDocumentComponentTests
         service.Click(_surface.Handles[2].Id);
 
         model.Rows.Select(x => x.Picked).ShouldBe([0, 1]);
-        _surface.Handles.Count.ShouldBe(8);
+        _surface.Handles.Count.ShouldBe(6);
         _surface.Handles[2].Applied[0].Position.ShouldBe(new Vector2(151, 22));
-        _surface.Handles[4].Applied[0].Visible.ShouldBeFalse();
-        _surface.Handles[6].Applied[0].Position.ShouldBe(new Vector2(6, 8));
+        _surface.Handles[4].Applied[0].Position.ShouldBe(new Vector2(6, 8));
     }
 
     [Fact]

@@ -1,8 +1,10 @@
 namespace SampSharp.Entities.SAMP.UI.Editor.Tests;
 
-internal sealed class FakeHandle(IEntityManager entities) : IUiHandle
+internal sealed class FakeHandle(IEntityManager entities, int order) : IUiHandle
 {
     public EntityId Id { get; } = EntityId.NewEntityId();
+
+    public int Order { get; } = order;
 
     public List<UiPrimitive> Applied { get; } = [];
 

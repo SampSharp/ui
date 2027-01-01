@@ -1,12 +1,18 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using Microsoft.Extensions.Logging;
 
 namespace SampSharp.Entities.SAMP.UI;
 
-internal sealed class UiService(IUiSurface surface, IEntityManager entities, UiViewLibrary? views = null) : IUiService
+internal sealed class UiService(IUiSurface surface, IEntityManager entities, UiViewLibrary? views = null,
+    ILogger<UiService>? logger = null) : IUiService
 {
+    private static readonly Action<ILogger, string, Exception?> _warning =
+        LoggerMessage.Define<string>(LogLevel.Warning, new EventId(1, "Ui"), "{Message}");
+
     private readonly UiViewLibrary _views = views ?? new UiViewLibrary();
     private readonly ConcurrentQueue<UiInstance> _dirty = new();
+    private readonly List<IUiSharedView> _shared = [];
 
     public CultureInfo Culture
     {
@@ -19,6 +25,11 @@ internal sealed class UiService(IUiSurface surface, IEntityManager entities, UiV
             foreach (var view in entities.GetComponents<UiViewComponent>())
             {
                 view.Instance?.Redraw();
+            }
+
+            foreach (var view in _shared)
+            {
+                view.Redraw();
             }
         }
     } = CultureInfo.InvariantCulture;
@@ -61,20 +72,77 @@ internal sealed class UiService(IUiSurface surface, IEntityManager entities, UiV
         return Show(player, view, model, host);
     }
 
+    public UiSharedInstance<TModel> ShowShared<TModel>(UiView<TModel> view, TModel model) where TModel : class
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(model);
+
+        var global = new UiGlobalSurface(surface);
+        UiSharedInstance<TModel> result = null!;
+
+        result = new UiSharedInstance<TModel>(model, global,
+            () => new UiInstance<TModel>(global, null!, default, view, model, part: UiPart.Shared)
+            {
+                Invalidated = _dirty.Enqueue,
+                Culture = () => Culture
+            },
+            player =>
+            {
+                var host = entities.AddComponent<UiViewComponent>(EntityId.NewEntityId(), player.Entity);
+                return Show(player, view, model, host, result);
+            },
+            (shared, active) =>
+            {
+                if (active)
+                {
+                    _shared.Add(shared);
+                }
+                else
+                {
+                    _shared.Remove(shared);
+                }
+            });
+
+        return result;
+    }
+
+    public UiSharedInstance<TModel> ShowShared<TModel>(TModel model) where TModel : class
+    {
+        return ShowShared(_views.Get<TModel>(null), model);
+    }
+
+    public UiSharedInstance<TModel> ShowShared<TModel>(string view, TModel model) where TModel : class
+    {
+        ArgumentException.ThrowIfNullOrEmpty(view);
+        return ShowShared(_views.Get<TModel>(view), model);
+    }
+
     // Shows the view in an entity which was already made for it.
-    internal UiInstance<TModel> Show<TModel>(Player player, UiView<TModel> view, TModel model, UiViewComponent host)
-        where TModel : class
+    internal UiInstance<TModel> Show<TModel>(Player player, UiView<TModel> view, TModel model, UiViewComponent host,
+        UiSharedInstance<TModel>? shared = null) where TModel : class
     {
         var entity = host.Entity;
         UiInstance<TModel> instance;
 
         try
         {
-            instance = new UiInstance<TModel>(surface, player, entity, view, model)
+            instance = new UiInstance<TModel>(surface, player, entity, view, model,
+                shared == null ? UiPart.All : UiPart.Personal)
             {
                 Invalidated = _dirty.Enqueue,
-                Closed = _ => entities.Destroy(entity),
-                Culture = () => GetCulture(player)
+                Closed = _ =>
+                {
+                    entities.Destroy(entity);
+                    shared?.Forget(player);
+                },
+                Culture = () => GetCulture(player),
+                Warned = message =>
+                {
+                    if (logger != null)
+                    {
+                        _warning(logger, message, null);
+                    }
+                }
             };
         }
         catch
@@ -115,6 +183,17 @@ internal sealed class UiService(IUiSurface surface, IEntityManager entities, UiV
         for (var count = _dirty.Count; count > 0 && _dirty.TryDequeue(out var instance); count--)
         {
             instance.Flush();
+        }
+    }
+
+    public void ClickShared(Player player, EntityId element)
+    {
+        foreach (var view in _shared.ToArray())
+        {
+            if (view.Click(player, element))
+            {
+                return;
+            }
         }
     }
 

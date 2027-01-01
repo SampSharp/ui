@@ -264,6 +264,34 @@ public sealed class UiViewBuilder<TModel> where TModel : class
         });
     }
 
+    /// <summary>
+    /// Marks the elements which are added by <paramref name="add" /> as personal: in a shared view each player has their
+    /// own, which is drawn on top of the shared elements. In a view file this is <c>"personal": true</c>.
+    /// </summary>
+    public UiViewBuilder<TModel> Personal(Action<UiViewBuilder<TModel>> add)
+    {
+        ArgumentNullException.ThrowIfNull(add);
+
+        var first = _elements.Count;
+        add(this);
+
+        for (var i = first; i < _elements.Count; i++)
+        {
+            var element = _elements[i];
+            _elements[i] = new UiElement<TModel>(element.PrimitiveCount, (model, frame) =>
+            {
+                element.Render(model, frame);
+
+                foreach (ref var primitive in frame.Primitives)
+                {
+                    primitive = primitive with { Personal = true };
+                }
+            });
+        }
+
+        return this;
+    }
+
     internal UiView<TModel> Build()
     {
         return new UiView<TModel>([.. _elements]);

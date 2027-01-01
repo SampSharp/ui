@@ -33,17 +33,20 @@ internal static class UiBindings<TModel> where TModel : class
                 AddLiteral();
 
                 var placeholder = template[(i + 1)..end].Split(':', 2);
-                var property = Property(placeholder[0]);
+                var name = placeholder[0];
+                var (_, read) = Member(name, placeholders);
                 var format = placeholder.Length > 1 ? $"{{0:{placeholder[1]}}}" : "{0}";
                 parts.Add(model =>
                 {
+                    var value = read(model);
+
                     if (placeholders == null)
                     {
-                        return string.Format(CultureInfo.CurrentCulture, format, property.GetValue(model));
+                        // A player without the component sees nothing of it.
+                        return value == null && name.Contains('.') ? "" : string.Format(CultureInfo.CurrentCulture, format, value);
                     }
 
-                    var value = UiPlaceholders.Read(property, model);
-                    return value is null or "" ? $"{{{property.Name}}}" : string.Format(CultureInfo.CurrentCulture, format, value);
+                    return value is null or "" ? $"{{{name}}}" : string.Format(CultureInfo.CurrentCulture, format, value);
                 });
 
                 i = end;
@@ -82,7 +85,8 @@ internal static class UiBindings<TModel> where TModel : class
             throw new UiDocumentException($"Expected a binding such as \"{{Name}}\" instead of \"{expression}\".");
         }
 
-        var property = Property(expression[1..^1]);
+        var name = expression[1..^1];
+        var (property, read) = Member(name, placeholders);
         var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
 
         if (!types.Contains(type))
@@ -93,7 +97,7 @@ internal static class UiBindings<TModel> where TModel : class
         if (placeholders != null)
         {
             // A color which was never set is transparent, which would hide the element.
-            return model => convert(UiPlaceholders.Read(property, model) switch
+            return model => convert(read(model) switch
             {
                 null or Color { A: 0 } when type == typeof(Color) => Color.White,
                 null => Activator.CreateInstance(type)!,
@@ -101,8 +105,28 @@ internal static class UiBindings<TModel> where TModel : class
             });
         }
 
-        return model => convert(property.GetValue(model) ?? throw new InvalidOperationException($"Property '{property.Name}' is null."));
+        return model => convert(read(model) ?? (name.Contains('.')
+            ? Activator.CreateInstance(type)!
+            : throw new InvalidOperationException($"Property '{property.Name}' is null.")));
     }
+
+    // A property of the model, or with a dot one of a component of the player who looks.
+    private static (PropertyInfo Property, Func<TModel, object?> Read) Member(string name, UiPlaceholders? placeholders)
+    {
+        if (name.Contains('.'))
+        {
+            var (member, find) = UiComponentBinding.Parse(name);
+            return (member, _ => find() is { } component ? member.GetValue(component) : null);
+        }
+
+        var property = Property(name);
+        return placeholders == null
+            ? (property, model => property.GetValue(model))
+            : (property, model => UiPlaceholders.Read(property, model));
+    }
+
+    private static readonly MethodInfo _invokeWithComponent =
+        typeof(UiBindings<TModel>).GetMethod(nameof(InvokeWithComponent), BindingFlags.NonPublic | BindingFlags.Static)!;
 
     // A property with an action. The element cannot be clicked while it is null.
     public static (Action<UiInstance<TModel>> Click, Func<TModel, bool> Available) Click(string name)
@@ -111,8 +135,13 @@ internal static class UiBindings<TModel> where TModel : class
 
         if (!IsClick(property.PropertyType))
         {
-            throw new UiDocumentException($"Property '{name}' of '{typeof(TModel).Name}' is not an Action, Action<Player> or Action<UiInstance>.");
+            throw new UiDocumentException($"Property '{name}' of '{typeof(TModel).Name}' is not an Action, Action<UiInstance> or an Action of a component of the player.");
         }
+
+        var component = ComponentOf(property.PropertyType);
+        var withComponent = component == null
+            ? null
+            : _invokeWithComponent.MakeGenericMethod(component).CreateDelegate<Action<Delegate, UiInstance>>();
 
         return (instance =>
         {
@@ -124,8 +153,8 @@ internal static class UiBindings<TModel> where TModel : class
                 case Action<UiInstance<TModel>> action:
                     action(instance);
                     break;
-                case Action<Player> action:
-                    action(instance.Player);
+                case Delegate action:
+                    withComponent?.Invoke(action, instance);
                     break;
             }
         }, model => property.GetValue(model) != null);
@@ -133,9 +162,33 @@ internal static class UiBindings<TModel> where TModel : class
 
     public static bool IsClick(Type type)
     {
-        return type == typeof(Action) || type == typeof(Action<Player>) ||
-               (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Action<>) &&
-                type.IsAssignableTo(typeof(Action<UiInstance<TModel>>)));
+        return type == typeof(Action) || ComponentOf(type) != null ||
+               (IsGenericAction(type) && type.IsAssignableTo(typeof(Action<UiInstance<TModel>>)));
+    }
+
+    private static bool IsGenericAction(Type type)
+    {
+        return type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Action<>);
+    }
+
+    // The component of an Action of a component, such as Action<Player>.
+    private static Type? ComponentOf(Type type)
+    {
+        return IsGenericAction(type) && type.GetGenericArguments()[0].IsAssignableTo(typeof(Component))
+            ? type.GetGenericArguments()[0]
+            : null;
+    }
+
+    private static void InvokeWithComponent<TComponent>(Delegate action, UiInstance instance) where TComponent : Component
+    {
+        if ((instance.Player as TComponent ?? instance.Player.GetComponent<TComponent>()) is { } component)
+        {
+            ((Action<TComponent>)action)(component);
+        }
+        else
+        {
+            instance.Warn($"A click was ignored: player {instance.Player.Entity} has no {typeof(TComponent).Name} component.");
+        }
     }
 
     public static PropertyInfo Property(string name)

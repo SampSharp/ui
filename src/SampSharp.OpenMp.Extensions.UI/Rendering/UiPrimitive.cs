@@ -12,6 +12,8 @@ internal readonly record struct UiPrimitive
     private const string SolidSprite = "LD_SPAC:white";
 
     public bool Visible { get; init; }
+    // In a shared view, whether each player has their own.
+    public bool Personal { get; init; }
     public Vector2 Position { get; init; }
     public Vector2 LetterSize { get; init; }
     public Vector2 TextSize { get; init; }
@@ -32,6 +34,35 @@ internal readonly record struct UiPrimitive
     public Vector3 Rotation { get; init; }
     public float Zoom { get; init; }
     public (int First, int Second)? VehicleColors { get; init; }
+
+    // About the part of the screen which the text draw covers.
+    public (Vector2 Min, Vector2 Max) Area
+    {
+        get
+        {
+            if (Font is TextDrawFont.DrawSprite or TextDrawFont.PreviewModel)
+            {
+                return (Position, Position + TextSize);
+            }
+
+            var (left, right) = Alignment switch
+            {
+                TextDrawAlignment.Center => (Position.X - (TextSize.Y / 2), Position.X + (TextSize.Y / 2)),
+                TextDrawAlignment.Right => (TextSize.X, Position.X),
+                _ => (Position.X, TextSize.X)
+            };
+
+            return (new Vector2(left, Position.Y), new Vector2(right, Position.Y + (LetterSize.Y / LetterHeightFactor)));
+        }
+    }
+
+    public bool Overlaps(in UiPrimitive other)
+    {
+        var (min, max) = Area;
+        var (otherMin, otherMax) = other.Area;
+
+        return min.X < otherMax.X && otherMin.X < max.X && min.Y < otherMax.Y && otherMin.Y < max.Y;
+    }
 
     // A sprite of a texture dictionary, such as "LD_BEAT:chit".
     public static UiPrimitive Sprite(UiRect rect, string? sprite, Color color, bool visible)

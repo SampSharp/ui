@@ -27,9 +27,8 @@ public partial class UiCompositionTests
     {
         _service.Show(_player, _list, new List(new Item("a"), new Item("b")));
 
-        _surface.Handles.Count.ShouldBe(6);
+        _surface.Handles.Count.ShouldBe(4);
         _surface.Handles[2].Applied[0].Position.ShouldBe(new Vector2(100, 35));
-        _surface.Handles[4].Applied[0].Visible.ShouldBeFalse();
     }
 
     [Fact]

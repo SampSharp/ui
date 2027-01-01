@@ -23,6 +23,12 @@ internal sealed class UiSystem(UiService uiService, UiComponentViews components)
     }
 
     [Event]
+    public void OnPlayerClickTextDraw(Player player, TextDraw textDraw)
+    {
+        uiService.ClickShared(player, textDraw.Entity);
+    }
+
+    [Event]
     public void OnPlayerClickPlayerTextDraw(Player player, PlayerTextDraw textDraw)
     {
         uiService.Click(textDraw.Entity);

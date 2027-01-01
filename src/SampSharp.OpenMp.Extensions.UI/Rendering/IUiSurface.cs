@@ -3,6 +3,12 @@ namespace SampSharp.Entities.SAMP.UI;
 // Separates the logic of views from the text draws, so it can be tested without a server.
 internal interface IUiSurface
 {
-    // The handles are returned in drawing order: later ones are drawn on top.
-    IReadOnlyList<IUiHandle> Create(Player player, int count, EntityId parent);
+    // One text draw which is drawn on top of those with an order up to "above", or null if the player has none left there.
+    IUiHandle? TryCreate(Player player, EntityId parent, int above);
+
+    // A global text draw with an order above "above" which shows the state to nobody yet, or null if there is none.
+    IUiSharedTextDraw? TryCreateShared(in UiPrimitive state, int above)
+    {
+        return null;
+    }
 }

@@ -1,34 +1,175 @@
 using System.Numerics;
+using SampSharp.OpenMp.Core.Api;
 
 namespace SampSharp.Entities.SAMP.UI;
 
 internal sealed class TextDrawSurface(IWorldService worldService) : IUiSurface
 {
-    public IReadOnlyList<IUiHandle> Create(Player player, int count, EntityId parent)
+    // The size of the pool of player text draws of open.mp.
+    private const int PoolSize = 256;
+
+    public IUiHandle? TryCreate(Player player, EntityId parent, int above)
     {
-        var textDraws = new List<PlayerTextDraw>(count);
+        if (!Taken(player).Skip(above + 1).Contains(false))
+        {
+            return null;
+        }
+
+        // The server gives out the lowest free ID, so the ones below are held until one above is reached.
+        var below = new List<PlayerTextDraw>();
 
         try
         {
-            for (var i = 0; i < count; i++)
+            while (true)
             {
-                textDraws.Add(worldService.CreatePlayerTextDraw(player, Vector2.Zero, "_", parent));
+                var textDraw = worldService.CreatePlayerTextDraw(player, Vector2.Zero, "_", parent);
+
+                if (textDraw.Id > above)
+                {
+                    return new Handle(textDraw);
+                }
+
+                below.Add(textDraw);
             }
         }
-        catch
+        finally
         {
-            foreach (var textDraw in textDraws)
+            foreach (var textDraw in below)
             {
                 textDraw.DestroyEntity();
             }
+        }
+    }
 
-            throw;
+    public IUiSharedTextDraw? TryCreateShared(in UiPrimitive state, int above)
+    {
+        // As with player text draws, the lower IDs are held until one above is reached.
+        var below = new List<TextDraw>();
+
+        try
+        {
+            while (true)
+            {
+                var textDraw = worldService.CreateTextDraw(state.Position, state.Text);
+
+                if (textDraw.Id > above)
+                {
+                    var shared = new Shared(textDraw);
+                    shared.Apply(state);
+                    return shared;
+                }
+
+                below.Add(textDraw);
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+        finally
+        {
+            foreach (var textDraw in below)
+            {
+                textDraw.DestroyEntity();
+            }
+        }
+    }
+
+    // Whether each ID of the player is in use. Checked up front, as creating a text draw in a full pool fails.
+    private static bool[] Taken(Player player)
+    {
+        IPlayer native = player;
+
+        if (!native.TryQueryExtension<IPlayerTextDrawData>(out var data))
+        {
+            throw new InvalidOperationException("Missing text draw data");
         }
 
-        // Clients draw text draws in order of their ID, and freed IDs are reused.
-        textDraws.Sort((a, b) => a.Id.CompareTo(b.Id));
+        var pool = data.AsPool();
+        var taken = new bool[PoolSize];
 
-        return textDraws.ConvertAll(x => (IUiHandle)new Handle(x));
+        for (var id = 0; id < PoolSize; id++)
+        {
+            taken[id] = pool.Get(id).HasValue;
+        }
+
+        return taken;
+    }
+
+    private sealed class Shared(TextDraw textDraw) : IUiSharedTextDraw
+    {
+        private readonly bool _proportional = textDraw.Proportional;
+
+        public void Apply(in UiPrimitive state)
+        {
+            if (!textDraw.IsComponentAlive)
+            {
+                return;
+            }
+
+            textDraw.Position = state.Position;
+            textDraw.Font = state.Font;
+            textDraw.Text = state.Text;
+            textDraw.LetterSize = state.LetterSize;
+            textDraw.TextSize = state.TextSize;
+            textDraw.Alignment = state.Alignment;
+            textDraw.ForeColor = state.Color;
+            textDraw.Outline = state.Outline;
+            textDraw.Shadow = state.Shadow;
+            textDraw.UseBox = state.BoxColor != null;
+
+            if (state.BoxColor is { } boxColor)
+            {
+                textDraw.BoxColor = boxColor;
+            }
+
+            textDraw.Selectable = state.Selectable;
+            textDraw.Proportional = state.Proportional ?? _proportional;
+
+            if (state.Font == TextDrawFont.PreviewModel)
+            {
+                textDraw.PreviewModel = state.Model;
+                textDraw.BackColor = state.BackColor;
+                textDraw.SetPreviewRotation(state.Rotation, state.Zoom);
+
+                if (state.VehicleColors is var (first, second))
+                {
+                    textDraw.SetPreviewVehicleColor(first, second);
+                }
+            }
+            else
+            {
+                textDraw.BackColor = state.OutlineColor ?? Color.Black;
+            }
+        }
+
+        public EntityId Id { get; } = textDraw.Entity;
+
+        public int Order { get; } = textDraw.Id;
+
+        public void Show(Player player)
+        {
+            if (textDraw.IsComponentAlive)
+            {
+                textDraw.Show(player);
+            }
+        }
+
+        public void Hide(Player player)
+        {
+            if (textDraw.IsComponentAlive)
+            {
+                textDraw.Hide(player);
+            }
+        }
+
+        public void Destroy()
+        {
+            if (textDraw.IsComponentAlive)
+            {
+                textDraw.DestroyEntity();
+            }
+        }
     }
 
     private sealed class Handle(PlayerTextDraw textDraw) : IUiHandle
@@ -37,6 +178,8 @@ internal sealed class TextDrawSurface(IWorldService worldService) : IUiSurface
 
         public EntityId Id { get; } = textDraw.Entity;
 
+        public int Order { get; } = textDraw.Id;
+
         public void Apply(in UiPrimitive state, UiPrimitive? previous)
         {
             if (!textDraw.IsComponentAlive)
@@ -44,18 +187,8 @@ internal sealed class TextDrawSurface(IWorldService worldService) : IUiSurface
                 return;
             }
 
-            if (!state.Visible)
-            {
-                if (previous is { Visible: true })
-                {
-                    textDraw.Hide();
-                }
-
-                return;
-            }
-
             // Changing the text is sent to the client directly, other changes require showing the text draw again.
-            if (previous is { Visible: true } old && old with { Text = state.Text } == state)
+            if (previous is { } old && old with { Text = state.Text } == state)
             {
                 textDraw.Text = state.Text;
                 return;

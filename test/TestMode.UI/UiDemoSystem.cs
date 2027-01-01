@@ -73,7 +73,7 @@ public class UiDemoSystem : ISystem
             var path = HudPath();
             Show(player, uiService, UiView.Parse<HudModel>(File.ReadAllText(path)));
         }
-        catch (Exception e) when (e is UiDocumentException or IOException)
+        catch (Exception e) when (e is UiDocumentException or IOException or InvalidOperationException)
         {
             player.SendClientMessage(Color.Red, e.Message);
         }
@@ -93,7 +93,7 @@ public class UiDemoSystem : ISystem
         {
             EditorSamples.Open(editor, player, SourcePath($"../../src/SampSharp.OpenMp.Extensions.UI.Editor/Views/{view}.ui.json"), view);
         }
-        catch (Exception e) when (e is UiDocumentException or IOException)
+        catch (Exception e) when (e is UiDocumentException or IOException or InvalidOperationException)
         {
             player.SendClientMessage(Color.Red, e.Message);
         }
@@ -113,7 +113,7 @@ public class UiDemoSystem : ISystem
             // The preview shows elements which are bound to the booleans.
             editor.Open(player, HudPath(), new HudModel { Time = "12:34:56", Health = 25, ShowWarning = true });
         }
-        catch (Exception e) when (e is UiDocumentException or IOException)
+        catch (Exception e) when (e is UiDocumentException or IOException or InvalidOperationException)
         {
             player.SendClientMessage(Color.Red, e.Message);
         }
@@ -173,7 +173,7 @@ public class UiDemoSystem : ISystem
             show();
             player.SelectTextDraw(Color.Yellow);
         }
-        catch (Exception e) when (e is UiDocumentException or IOException)
+        catch (Exception e) when (e is UiDocumentException or IOException or InvalidOperationException)
         {
             player.SendClientMessage(Color.Red, e.Message);
         }
@@ -186,7 +186,7 @@ public class UiDemoSystem : ISystem
         {
             editor.Open(player, SourcePath("views/shop.ui.json"), new ShopModel { Bought = 2 });
         }
-        catch (Exception e) when (e is UiDocumentException or IOException)
+        catch (Exception e) when (e is UiDocumentException or IOException or InvalidOperationException)
         {
             player.SendClientMessage(Color.Red, e.Message);
         }
