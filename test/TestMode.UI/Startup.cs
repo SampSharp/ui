@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SampSharp.Entities;
 using SampSharp.Entities.SAMP.Commands;
+using SampSharp.Entities.SAMP.Inspector;
 using SampSharp.Entities.SAMP.UI;
 using SampSharp.Entities.SAMP.UI.Editor;
 using SampSharp.OpenMp.Core;
@@ -16,7 +17,9 @@ public class Startup : IEcsStartup
         context.UseEntities()
             .UseCommands()
             .UsePlayerUi()
-            .UsePlayerUiEditor();
+            .UsePlayerUiEditor()
+            // The entity tree of the running game mode, at http://localhost:5075/.
+            .UseInspector();
     }
 
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)

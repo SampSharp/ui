@@ -20,13 +20,13 @@ public class UiDocumentComponentTests
         """;
 
     private readonly FakeSurface _surface = new();
-    private readonly Player _player = new Mock<Player>(MockBehavior.Loose, null!, default(SampSharp.OpenMp.Core.Api.IPlayer)).Object;
+    private readonly Player _player = TestPlayer.Create();
 
     [Fact]
     public void Parse_should_place_components_and_pass_their_clicks()
     {
         var model = new Model();
-        var service = new UiService(_surface);
+        var service = new UiService(_surface, _surface.Entities);
         service.Show(_player, UiView.Parse<Model>(Json), model);
 
         service.Click(_surface.Handles[2].Id);
@@ -41,7 +41,7 @@ public class UiDocumentComponentTests
     [Fact]
     public void Parse_should_fill_in_the_parameters_of_each_use()
     {
-        var service = new UiService(_surface);
+        var service = new UiService(_surface, _surface.Entities);
         service.Show(_player, UiView.Parse<Model>("""
             {
               "elements": [

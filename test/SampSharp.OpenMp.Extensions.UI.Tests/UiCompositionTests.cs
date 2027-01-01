@@ -9,7 +9,7 @@ public partial class UiCompositionTests
 {
     private readonly FakeSurface _surface = new();
     private readonly UiService _service;
-    private readonly Player _player = new Mock<Player>(MockBehavior.Loose, null!, default(SampSharp.OpenMp.Core.Api.IPlayer)).Object;
+    private readonly Player _player = TestPlayer.Create();
 
     private static readonly UiView<Item> _item = UiView.Create<Item>(ui => ui
         .Button(new UiRect(0, 0, 50, 10), ui.Bind(x => x.Name), x => x.Model.Clicks++, Color.Blue));
@@ -19,7 +19,7 @@ public partial class UiCompositionTests
 
     public UiCompositionTests()
     {
-        _service = new UiService(_surface);
+        _service = new UiService(_surface, _surface.Entities);
     }
 
     [Fact]

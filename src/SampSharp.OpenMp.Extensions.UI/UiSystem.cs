@@ -9,14 +9,15 @@ internal sealed class UiSystem(UiService uiService, UiComponentViews components)
     }
 
     // SampSharp does not raise the component events yet; until it does, the views of components are not shown by themselves.
+    // The player is looked up from the component, so who owns it does not matter.
     [Event]
-    public void OnComponentAdded(Component component, Player player)
+    public void OnComponentAdded(Component component, Component _)
     {
-        components.Add(component, player);
+        components.Add(component);
     }
 
     [Event]
-    public void OnComponentDestroying(Component component, Player player)
+    public void OnComponentDestroying(Component component, Component _)
     {
         components.Remove(component);
     }
@@ -25,11 +26,5 @@ internal sealed class UiSystem(UiService uiService, UiComponentViews components)
     public void OnPlayerClickPlayerTextDraw(Player player, PlayerTextDraw textDraw)
     {
         uiService.Click(textDraw.Entity);
-    }
-
-    [Event]
-    public void OnPlayerDisconnect(Player player, DisconnectReason _)
-    {
-        uiService.Remove(player);
     }
 }

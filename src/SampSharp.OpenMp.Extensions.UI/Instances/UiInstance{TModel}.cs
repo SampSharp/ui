@@ -10,22 +10,27 @@ namespace SampSharp.Entities.SAMP.UI;
 public sealed class UiInstance<TModel> : UiInstance where TModel : class
 {
     private readonly UiView<TModel> _view;
-    private readonly IReadOnlyList<IUiHandle> _handles;
+    private readonly IUiSurface _surface;
+    private readonly EntityId _parent;
+    private IReadOnlyList<IUiHandle> _handles = [];
+    // The primitives after which there is an extra text draw, see UiBoxFlush.
+    private readonly SortedSet<int> _flushes = [];
     private UiPrimitive[]? _rendered;
     private Action<UiInstance>?[] _clicks = [];
     private HashSet<object> _observed = [];
 
-    internal UiInstance(IUiSurface surface, Player player, UiView<TModel> view, TModel model) : base(player)
+    internal UiInstance(IUiSurface surface, Player player, EntityId parent, UiView<TModel> view, TModel model) : base(player)
     {
         _view = view;
         Model = model;
-        _handles = surface.Create(player, view.PrimitiveCount);
+        _surface = surface;
+        _parent = parent;
     }
 
     private UiInstance(UiInstance owner, TModel model) : base(owner.Player, owner)
     {
         _view = null!;
-        _handles = [];
+        _surface = null!;
         Model = model;
     }
 
@@ -39,8 +44,6 @@ public sealed class UiInstance<TModel> : UiInstance where TModel : class
     /// Gets the model which provides the values of the view.
     /// </summary>
     public TModel Model { get; }
-
-    internal override IEnumerable<EntityId> Elements => _handles.Select(x => x.Id);
 
     internal void Open()
     {
@@ -70,7 +73,8 @@ public sealed class UiInstance<TModel> : UiInstance where TModel : class
         }
 
         Observe(observed);
-        _clicks = clicks;
+        CreateHandles(next);
+        (next, _clicks) = AddFlushes(next, clicks);
 
         for (var i = 0; i < next.Length; i++)
         {
@@ -120,6 +124,60 @@ public sealed class UiInstance<TModel> : UiInstance where TModel : class
                 return;
             }
         }
+    }
+
+    // The text draws are made once it is known where flushes are needed. As the drawing order depends on their IDs, all are
+    // made again when one is needed in a new place.
+    private void CreateHandles(UiPrimitive[] primitives)
+    {
+        var added = false;
+
+        foreach (var index in UiBoxFlush.After(primitives))
+        {
+            added |= _flushes.Add(index);
+        }
+
+        var count = primitives.Length + _flushes.Count;
+
+        if (!added && _handles.Count == count)
+        {
+            return;
+        }
+
+        foreach (var handle in _handles)
+        {
+            handle.Destroy();
+        }
+
+        _handles = [];
+        _rendered = null;
+        _handles = _surface.Create(Player, count, _parent);
+    }
+
+    private (UiPrimitive[], Action<UiInstance>?[]) AddFlushes(UiPrimitive[] primitives, Action<UiInstance>?[] clicks)
+    {
+        if (_flushes.Count == 0)
+        {
+            return (primitives, clicks);
+        }
+
+        var needed = UiBoxFlush.After(primitives).ToHashSet();
+        var drawn = new List<UiPrimitive>(primitives.Length + _flushes.Count);
+        var drawnClicks = new List<Action<UiInstance>?>(drawn.Capacity);
+
+        for (var i = 0; i < primitives.Length; i++)
+        {
+            drawn.Add(primitives[i]);
+            drawnClicks.Add(clicks[i]);
+
+            if (_flushes.Contains(i))
+            {
+                drawn.Add(needed.Contains(i) ? UiBoxFlush.For(primitives[i]) : default);
+                drawnClicks.Add(null);
+            }
+        }
+
+        return ([.. drawn], [.. drawnClicks]);
     }
 
     // The model of the view and those of its components may change between renders.

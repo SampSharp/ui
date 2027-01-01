@@ -8,12 +8,12 @@ namespace SampSharp.Entities.SAMP.UI.Tests;
 public class UiCultureTests
 {
     private readonly FakeSurface _surface = new();
-    private readonly Player _player = new Mock<Player>(MockBehavior.Loose, null!, default(SampSharp.OpenMp.Core.Api.IPlayer)).Object;
+    private readonly Player _player = TestPlayer.Create();
 
     [Fact]
     public void Show_should_format_with_the_culture_of_the_player_or_else_the_global_one()
     {
-        var service = new UiService(_surface);
+        var service = new UiService(_surface, _surface.Entities);
         var view = UiView.Parse<Model>("""{ "elements": [ { "type": "text", "rect": [0, 0, 10, 10], "text": "{Value:0.0}" } ] }""");
         service.Show(_player, view, new Model());
 
@@ -39,7 +39,7 @@ public class UiCultureTests
         try
         {
             var view = UiView.Create<Model>(ui => ui.Text(new UiRect(0, 0, 10, 10), ui.Bind(x => $"{x.Value}")));
-            new UiService(_surface).Show(_player, view, new Model());
+            new UiService(_surface, _surface.Entities).Show(_player, view, new Model());
 
             _surface.Handles[0].Applied[0].Text.ShouldBe("1.5");
             CultureInfo.CurrentCulture.Name.ShouldBe("nl-NL");

@@ -3,66 +3,105 @@ using Microsoft.Extensions.Logging;
 
 namespace SampSharp.Entities.SAMP.UI;
 
-// Shows the view of each view model component of a player, for as long as the component exists.
-internal sealed class UiComponentViews(UiService ui, UiViewLibrary views, UiModels models, ILogger<UiComponentViews>? logger = null)
+// Shows the view of each view model component which belongs to a player, for as long as the component exists. The
+// component may be on the player or on an entity below the player; the view is a child of that entity.
+internal sealed class UiComponentViews(
+    UiService ui,
+    UiViewLibrary views,
+    UiModels models,
+    IEntityManager entities,
+    ILogger<UiComponentViews>? logger = null)
 {
-    // Added components are shown on the next tick, so that whoever adds one can fill it first.
-    private readonly Dictionary<Component, Player> _added = [];
-    private readonly Dictionary<Component, UiInstance> _shown = [];
-
     private static readonly Action<ILogger, string, Exception?> _couldNotShow =
         LoggerMessage.Define<string>(LogLevel.Error, default, "Could not show the view of {Model}.");
 
-    public void Add(Component component, Player player)
+    // The view is shown on the next tick, so that whoever adds the component can fill it first.
+    public void Add(Component component)
     {
-        _added[component] = player;
+        if (AttributeOf(component) is not { Attribute.AutoShow: true })
+        {
+            return;
+        }
+
+        // GetComponentInParent does not look at the entity itself.
+        var player = entities.GetComponent<Player>(component.Entity) ??
+                     entities.GetComponentInParent<Player>(component.Entity);
+
+        if (player == null || ViewsOf(component).Length != 0)
+        {
+            return;
+        }
+
+        var entity = EntityId.NewEntityId();
+        entities.AddComponent<UiViewComponent>(entity, component.Entity).Model = component;
+        entities.AddComponent<UiPendingViewComponent>(entity).Player = player;
     }
 
     public void Remove(Component component)
     {
-        _added.Remove(component);
-
-        if (_shown.Remove(component, out var instance))
+        foreach (var view in ViewsOf(component))
         {
-            instance.Close();
+            view.DestroyEntity();
         }
     }
 
     public void Update()
     {
-        foreach (var (component, player) in _added.ToArray())
+        foreach (var pending in entities.GetComponents<UiPendingViewComponent>())
         {
-            _added.Remove(component);
-            Show(player, component);
+            // Showing a view may have destroyed another one.
+            if (!pending.IsComponentAlive)
+            {
+                continue;
+            }
+
+            var view = entities.GetComponent<UiViewComponent>(pending.Entity)!;
+            pending.Destroy();
+            Show(pending.Player, view);
         }
     }
 
-    private void Show(Player player, Component component)
+    private UiViewComponent[] ViewsOf(Component model)
+    {
+        return
+        [
+            .. entities.GetChildren(model.Entity)
+                .Select(entities.GetComponent<UiViewComponent>)
+                .OfType<UiViewComponent>()
+                .Where(x => ReferenceEquals(x.Model, model))
+        ];
+    }
+
+    private (Type Model, UiModelAttribute Attribute)? AttributeOf(Component component)
     {
         var model = models.Types.FirstOrDefault(x => x.IsInstanceOfType(component));
         var attribute = model?.GetCustomAttribute<UiModelAttribute>();
 
-        if (model == null || attribute is not { AutoShow: true })
-        {
-            return;
-        }
+        return model == null || attribute == null ? null : (model, attribute);
+    }
+
+    private void Show(Player player, UiViewComponent view)
+    {
+        var (model, attribute) = AttributeOf(view.Model!)!.Value;
 
         try
         {
             // A model without views is only used by code.
             if (attribute.View == null && !views.HasViewOf(model))
             {
+                view.DestroyEntity();
                 return;
             }
 
-            var method = typeof(UiComponentViews).GetMethod(nameof(ShowAs), BindingFlags.NonPublic | BindingFlags.Static)!
+            var method = typeof(UiComponentViews).GetMethod(nameof(ShowAs), BindingFlags.NonPublic | BindingFlags.Instance)!
                 .MakeGenericMethod(model);
 
-            _shown[component] = (UiInstance)method.Invoke(null, BindingFlags.DoNotWrapExceptions, null,
-                [ui, player, attribute.View, component], null)!;
+            method.Invoke(this, BindingFlags.DoNotWrapExceptions, null, [player, attribute.View, view], null);
         }
         catch (Exception e)
         {
+            view.DestroyEntity();
+
             // Not thrown, so that the other components are still shown.
             if (logger != null)
             {
@@ -71,8 +110,8 @@ internal sealed class UiComponentViews(UiService ui, UiViewLibrary views, UiMode
         }
     }
 
-    private static UiInstance<T> ShowAs<T>(UiService ui, Player player, string? view, Component model) where T : Component
+    private void ShowAs<T>(Player player, string? name, UiViewComponent view) where T : Component
     {
-        return view == null ? ui.Show(player, (T)model) : ui.Show(player, view, (T)model);
+        ui.Show(player, views.Get<T>(name), (T)view.Model!, view);
     }
 }

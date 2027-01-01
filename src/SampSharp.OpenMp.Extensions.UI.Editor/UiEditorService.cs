@@ -9,11 +9,11 @@ internal sealed class UiEditorService(
     SampSharpEnvironment environment,
     UiEditorOptions options,
     TimeProvider time,
+    IEntityManager entities,
     UiViewLibrary? views = null,
     UiModels? models = null,
     UiService? ui = null) : IUiEditorService
 {
-    private readonly Dictionary<Player, EditorSession> _sessions = [];
     private readonly List<string> _recentColors = [];
 
     public void Open<TModel>(Player player, string path, TModel sample) where TModel : class
@@ -86,9 +86,11 @@ internal sealed class UiEditorService(
 
         Find(player)?.Close(replaced: true);
 
-        var session = new EditorSession(player, file, document, surface, dialogs, time, _recentColors,
-            x => _sessions.Remove(x.Player));
-        _sessions[player] = session;
+        var entity = EntityId.NewEntityId();
+        var component = entities.AddComponent<EditorSessionComponent>(entity, player.Entity);
+        var session = new EditorSession(player, file, document, surface, dialogs, time, _recentColors, entity,
+            () => entities.Destroy(entity));
+        component.Session = session;
         session.Open();
 
         player.SendClientMessage(Color.White, $"Sample data of {typeof(TModel).Name}:");
@@ -100,22 +102,19 @@ internal sealed class UiEditorService(
 
     public void Close(Player player)
     {
-        if (_sessions.TryGetValue(player, out var session))
-        {
-            session.Close();
-        }
+        Find(player)?.Close();
     }
 
     public EditorSession? Find(Player player)
     {
-        return _sessions.GetValueOrDefault(player);
+        return entities.GetComponentInChildren<EditorSessionComponent>(player.Entity)?.Session;
     }
 
     public void Tick()
     {
-        foreach (var session in _sessions.Values.ToArray())
+        foreach (var component in entities.GetComponents<EditorSessionComponent>())
         {
-            session.Tick();
+            component.Session?.Tick();
         }
     }
 }

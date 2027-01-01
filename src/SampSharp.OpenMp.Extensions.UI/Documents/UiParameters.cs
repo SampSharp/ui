@@ -36,13 +36,32 @@ internal static partial class UiParameters
         {
             if (property.GetValue(result) is string text)
             {
-                property.SetValue(result, Fill(text, values));
+                var filled = Fill(text, values);
+
+                // A parameter which is left empty.
+                property.SetValue(result, filled.Length == 0 && Placeholder().IsMatch(text) ? Empty(result.Type, property.Name) : filled);
             }
         }
 
         // A component may pass its parameters on to the components which it contains.
         result.Parameters = result.Parameters?.ToDictionary(x => x.Key, x => Fill(x.Value, values));
         return result;
+    }
+
+    private static string? Empty(string? type, string property)
+    {
+        const string transparent = "#00000000";
+
+        return property switch
+        {
+            nameof(UiDocumentElement.Color) => type == "panel" ? transparent : null,
+            nameof(UiDocumentElement.Background) => type == "button" ? transparent : null,
+            nameof(UiDocumentElement.Fill) => transparent,
+            nameof(UiDocumentElement.BorderColor) or nameof(UiDocumentElement.Box) or nameof(UiDocumentElement.OutlineColor) => null,
+            // The game has no empty model; this one is a question mark.
+            nameof(UiDocumentElement.Model) => "18631",
+            _ => string.Empty
+        };
     }
 
     private static string Fill(string text, IReadOnlyDictionary<string, string> values)

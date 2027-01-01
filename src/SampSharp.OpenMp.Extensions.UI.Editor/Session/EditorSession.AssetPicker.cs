@@ -34,7 +34,7 @@ internal sealed partial class EditorSession
             ? "For example \"LD_CARD\" or \"radar\"."
             : "For example \"infernus\", \"vehicle\", \"weapon\", \"skin\" or \"41\".";
 
-        var dialog = new InputDialog($"Search {Caption(property.Name)}", $"{hint}\nLeave empty to show all.", "Search", "Back");
+        var dialog = new InputDialog($"Search {Caption(property.Name)}", $"{Sentence(property.Name)}\n\n{hint}\nLeave empty to show all.", "Search", "Back");
 
         ShowDialog(dialog, response =>
         {

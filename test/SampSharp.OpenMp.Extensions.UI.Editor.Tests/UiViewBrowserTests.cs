@@ -18,6 +18,7 @@ public sealed class UiViewBrowserTests : IDisposable
 
     public UiViewBrowserTests()
     {
+        _player.Setup(x => x.Entity).Returns(EntityId.NewEntityId());
         _store = new UiFileViewStore(_directory);
         _store.Write("shops/main", $$"""{ "model": "{{typeof(BrowserModel).FullName}}", "elements": [] }""");
 
@@ -30,6 +31,7 @@ public sealed class UiViewBrowserTests : IDisposable
         var services = new ServiceCollection().BuildServiceProvider();
         var models = new UiModels(services, [new UiModelAssembly(GetType().Assembly)]);
         return new UiEditorService(_surface, _dialogs, environment, new UiEditorOptions(), TimeProvider.System,
+            _surface.Entities,
             new UiViewLibrary([store], environment), models);
     }
 

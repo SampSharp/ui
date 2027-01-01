@@ -79,7 +79,8 @@ internal static class UiDocumentLoader<TModel> where TModel : class
             : UiBindings<TModel>.Value(element.Enabled, v => (bool)v, placeholders, typeof(bool));
         Action<UiInstance<TModel>>? click = null;
 
-        if (element.Click != null)
+        // Empty is the click of a parameter which was left empty.
+        if (!string.IsNullOrEmpty(element.Click))
         {
             (click, var available) = UiBindings<TModel>.Click(element.Click);
 
@@ -104,10 +105,12 @@ internal static class UiDocumentLoader<TModel> where TModel : class
                     element.Background == null ? null : ParseColor(element.Background), visible, ProgressBarStyle(element));
                 break;
             case "button":
-                ui.Button(rect, UiBindings<TModel>.Text(Required(element.Caption, "caption"), placeholders),
-                    click ?? throw new UiDocumentException("\"click\" is required."),
+                var button = element.Compact == true ? ui.CompactButton : (ButtonBuilder)ui.Button;
+                button(rect, UiBindings<TModel>.Text(Required(element.Caption, "caption"), placeholders),
+                    click ?? (element.Click == "" ? _ => { } : throw new UiDocumentException("\"click\" is required.")),
                     ColorValue(Required(element.Background, "background"), placeholders), Style(element, TextDrawAlignment.Center), visible,
-                    element.Color == null ? default(UiValue<TModel, Color>?) : ColorValue(element.Color, placeholders), enabled);
+                    element.Color == null ? default(UiValue<TModel, Color>?) : ColorValue(element.Color, placeholders),
+                    element.Click == "" ? _ => false : enabled);
                 break;
             case "sprite":
                 ui.Sprite(rect, SpriteValue(Required(element.Sprite, "sprite"), placeholders),
@@ -124,6 +127,10 @@ internal static class UiDocumentLoader<TModel> where TModel : class
                 throw new UiDocumentException($"Unknown type \"{element.Type}\".");
         }
     }
+
+    private delegate UiViewBuilder<TModel> ButtonBuilder(UiValue<TModel, UiRect> rect, UiValue<TModel, string> caption,
+        Action<UiInstance<TModel>> click, UiValue<TModel, Color> background, UiTextStyle? style, Func<TModel, bool>? visible,
+        UiValue<TModel, Color>? captionColor, Func<TModel, bool>? enabled);
 
     private static void AddComponent(UiViewBuilder<TModel> ui, UiDocument document, UiDocumentElement element,
         UiValue<TModel, UiRect> rect, Func<TModel, bool>? visible, IReadOnlyList<string> containers,
@@ -320,7 +327,7 @@ internal static class UiDocumentLoader<TModel> where TModel : class
 
         if (element.Border is { } border && (border.Length != 2 || border.Any(x => !float.IsFinite(x) || x < 0)))
         {
-            throw new UiDocumentException("\"border\" is a width and a height, such as [1.2, 2].");
+            throw new UiDocumentException("\"border\" is a width and a height, such as [2, 2].");
         }
 
         return style with

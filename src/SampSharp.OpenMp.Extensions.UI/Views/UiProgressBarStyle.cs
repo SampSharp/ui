@@ -3,7 +3,7 @@ using System.Numerics;
 namespace SampSharp.Entities.SAMP.UI;
 
 /// <summary>
-/// How a progress bar looks. The defaults are those of the classic SA-MP progress bar.
+/// How a progress bar looks. The defaults are those of the bars in the statistics of the game.
 /// </summary>
 public sealed record UiProgressBarStyle
 {
@@ -16,7 +16,7 @@ public sealed record UiProgressBarStyle
     /// Gets the width of the border at the sides and its height at the top and bottom, which are taken from the rectangle of
     /// the bar. Zero removes the border.
     /// </summary>
-    public Vector2 Border { get; init; } = new(1.2f, 2);
+    public Vector2 Border { get; init; } = new(2, 2);
 
     /// <summary>
     /// Gets the color of the border, or <see langword="null" /> for black with the opacity of the bar.

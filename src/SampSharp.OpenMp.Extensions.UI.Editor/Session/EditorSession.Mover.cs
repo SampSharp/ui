@@ -30,6 +30,7 @@ internal sealed partial class EditorSession
         _target = AdjustTarget.Position;
         Mode = EditorMode.Mover;
         Render();
+        Explain("Adjust with the buttons. \"Move\" changes what they do, \"Step\" how far, \"Keys\" uses your keyboard.");
     }
 
     private (UiPrimitive[], UiContent) BuildMover()
@@ -78,9 +79,15 @@ internal sealed partial class EditorSession
                     AdjustTarget.Size when HasLetters => AdjustTarget.Letters,
                     _ => AdjustTarget.Position
                 };
+                Explain(_target switch
+                {
+                    AdjustTarget.Size => "Size: the buttons make the element wider, narrower, higher or lower.",
+                    AdjustTarget.Letters => "Letters: the buttons make the letters wider, narrower, higher or lower.",
+                    _ => "Move: the buttons move the element."
+                });
                 Render();
             }),
-            ButtonModel.Panel("Keys", EnterAdjust),
+            ButtonModel.Panel("Keys", EnterKeys),
             ButtonModel.Panel(FormattableString.Invariant($"Step: {step}"), () =>
             {
                 _moveStep = (_moveStep + 1) % _moveSteps.Length;

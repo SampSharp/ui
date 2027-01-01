@@ -27,7 +27,7 @@ internal sealed partial class EditorSession
         var available = Math.Max(0, MaxTextDraws - EditorViews.ChromeTextDraws - preview.Length);
         var areas = ClickRegions.Create([.. _document.Elements.Select(BoundsOf)])
             .Take(available)
-            .Select(x => new AreaModel(x.Rect, new Color(255, 255, 255, x.Index == _selected ? 40 : 10), () => Select(x.Index)))
+            .Select(x => new AreaModel(x.Rect, Highlight(x.Index == _selected), () => Select(x.Index)))
             .ToList();
 
         // Spare text draws, so that moving an element rarely changes their number, which would recreate all of them.
@@ -39,6 +39,13 @@ internal sealed partial class EditorSession
         var top = selected.Y + selected.Height > 374 ? 8 : 384;
 
         return (preview, UiContent.Of(EditorViews.Cursor(capacity), new CursorModel(areas, outline, CellOutline(), Toolbar(Element == null ? default : _document.RectOf(Element)), top)));
+    }
+
+    // Only while choosing an element: otherwise it changes how the view looks.
+    private Color Highlight(bool selected)
+    {
+        var alpha = Mode != EditorMode.Cursor ? 0 : selected ? 40 : 10;
+        return new Color(255, 255, 255, alpha);
     }
 
     private ToolbarModel Toolbar(UiRect selected)
@@ -54,7 +61,7 @@ internal sealed partial class EditorSession
 
         if (_document.IsModified)
         {
-            view += " *";
+            view += " (changed)";
         }
 
         if (_file.Write == null)
@@ -69,7 +76,7 @@ internal sealed partial class EditorSession
 
         var help = Mode == EditorMode.Adjust
             ? KeyHelp()
-            : "Click an element or a button. Esc: adjust with the keys";
+            : "Click an element or a button. Esc: adjust with the keys. F7: show or hide the chat";
 
         return new ToolbarModel(
             ButtonModel.Toolbar("<", () => Select(_selected - 1)),
@@ -117,7 +124,7 @@ internal sealed partial class EditorSession
         return $"{move}: move. {Modifier(Keys.Walk, "SNEAK_ABOUT", "resize")} {Modifier(Keys.Sprint, "PED_SPRINT", "faster")} " +
                $"{Modifier(Keys.Crouch, "PED_DUCK", "0.1")} " +
                (HasLetters ? $"{Modifier(Keys.Jump, "PED_JUMPING", "letters")} " : string.Empty) +
-               "~k~~VEHICLE_ENTER_EXIT~: cursor";
+               "~k~~VEHICLE_ENTER_EXIT~: cursor. F7: chat";
 
         string Modifier(Keys key, string name, string effect)
         {

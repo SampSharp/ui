@@ -126,6 +126,7 @@ internal sealed partial class EditorDocument
             case "letterWidth": element.LetterWidth = text == null ? null : Number(text); break;
             case "outlineColor": element.OutlineColor = text; break;
             case "proportional": element.Proportional = text == null ? null : text.Equals("true", StringComparison.OrdinalIgnoreCase); break;
+            case "compact": element.Compact = text == null ? null : text.Equals("true", StringComparison.OrdinalIgnoreCase); break;
             case "sprite": element.Sprite = text; break;
             case "model": element.Model = text; break;
             case "zoom": element.Zoom = text == null ? null : Number(text); break;
@@ -197,7 +198,8 @@ internal sealed partial class EditorDocument
                 ("caption", element.Caption), ("click", element.Click), ("background", element.Background), ("font", element.Font),
                 ("align", element.Align), ("height", Text(element.Height)), ("outline", Text(element.Outline)),
                 ("shadow", Text(element.Shadow)), ("letterWidth", Text(element.LetterWidth)), ("outlineColor", element.OutlineColor),
-                ("proportional", proportional), ("color", element.Color), ("enabled", element.Enabled)
+                ("proportional", proportional), ("color", element.Color), ("enabled", element.Enabled),
+                ("compact", element.Compact switch { true => "true", false => "false", null => null })
             ],
             "include" => [("component", element.Component), ("source", element.Source)],
             "repeat" =>

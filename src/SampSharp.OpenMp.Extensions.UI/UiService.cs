@@ -3,13 +3,10 @@ using System.Globalization;
 
 namespace SampSharp.Entities.SAMP.UI;
 
-internal sealed class UiService(IUiSurface surface, UiViewLibrary? views = null) : IUiService
+internal sealed class UiService(IUiSurface surface, IEntityManager entities, UiViewLibrary? views = null) : IUiService
 {
     private readonly UiViewLibrary _views = views ?? new UiViewLibrary();
-    private readonly List<UiInstance> _instances = [];
-    private readonly Dictionary<EntityId, UiInstance> _elements = [];
     private readonly ConcurrentQueue<UiInstance> _dirty = new();
-    private readonly Dictionary<Player, CultureInfo> _cultures = [];
 
     public CultureInfo Culture
     {
@@ -19,9 +16,9 @@ internal sealed class UiService(IUiSurface surface, UiViewLibrary? views = null)
             ArgumentNullException.ThrowIfNull(value);
             field = value;
 
-            foreach (var instance in _instances)
+            foreach (var view in entities.GetComponents<UiViewComponent>())
             {
-                instance.Redraw();
+                view.Instance?.Redraw();
             }
         }
     } = CultureInfo.InvariantCulture;
@@ -30,16 +27,19 @@ internal sealed class UiService(IUiSurface surface, UiViewLibrary? views = null)
     {
         ArgumentNullException.ThrowIfNull(player);
 
+        var component = entities.GetComponent<UiCultureComponent>(player.Entity);
+
         if (culture == null)
         {
-            _cultures.Remove(player);
+            component?.Destroy();
         }
         else
         {
-            _cultures[player] = culture;
+            component ??= entities.AddComponent<UiCultureComponent>(player.Entity);
+            component.Culture = culture;
         }
 
-        foreach (var instance in _instances.Where(x => x.Player == player))
+        foreach (var instance in InstancesOf(player))
         {
             instance.Redraw();
         }
@@ -48,14 +48,7 @@ internal sealed class UiService(IUiSurface surface, UiViewLibrary? views = null)
     public CultureInfo GetCulture(Player player)
     {
         ArgumentNullException.ThrowIfNull(player);
-        return _cultures.GetValueOrDefault(player) ?? Culture;
-    }
-
-    // Forgets a player who left.
-    public void Remove(Player player)
-    {
-        CloseAll(player);
-        _cultures.Remove(player);
+        return entities.GetComponent<UiCultureComponent>(player.Entity)?.Culture ?? Culture;
     }
 
     public UiInstance<TModel> Show<TModel>(Player player, UiView<TModel> view, TModel model) where TModel : class
@@ -64,19 +57,33 @@ internal sealed class UiService(IUiSurface surface, UiViewLibrary? views = null)
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(model);
 
-        var instance = new UiInstance<TModel>(surface, player, view, model)
-        {
-            Invalidated = _dirty.Enqueue,
-            Closed = Remove,
-            Culture = () => GetCulture(player)
-        };
+        var host = entities.AddComponent<UiViewComponent>(EntityId.NewEntityId(), player.Entity);
+        return Show(player, view, model, host);
+    }
 
-        _instances.Add(instance);
+    // Shows the view in an entity which was already made for it.
+    internal UiInstance<TModel> Show<TModel>(Player player, UiView<TModel> view, TModel model, UiViewComponent host)
+        where TModel : class
+    {
+        var entity = host.Entity;
+        UiInstance<TModel> instance;
 
-        foreach (var element in instance.Elements)
+        try
         {
-            _elements[element] = instance;
+            instance = new UiInstance<TModel>(surface, player, entity, view, model)
+            {
+                Invalidated = _dirty.Enqueue,
+                Closed = _ => entities.Destroy(entity),
+                Culture = () => GetCulture(player)
+            };
         }
+        catch
+        {
+            entities.Destroy(entity);
+            throw;
+        }
+
+        host.Instance = instance;
 
         try
         {
@@ -113,27 +120,20 @@ internal sealed class UiService(IUiSurface surface, UiViewLibrary? views = null)
 
     public void Click(EntityId element)
     {
-        if (_elements.TryGetValue(element, out var instance))
-        {
-            instance.Click(element);
-        }
+        entities.GetComponentInParent<UiViewComponent>(element)?.Instance?.Click(element);
     }
 
     public void CloseAll(Player player)
     {
-        foreach (var instance in _instances.Where(x => x.Player == player).ToArray())
+        foreach (var instance in InstancesOf(player))
         {
             instance.Close();
         }
     }
 
-    private void Remove(UiInstance instance)
+    // Not GetComponentsInChildren of the player: the views of model components may be nested deeper than it looks.
+    private UiInstance[] InstancesOf(Player player)
     {
-        _instances.Remove(instance);
-
-        foreach (var element in instance.Elements)
-        {
-            _elements.Remove(element);
-        }
+        return [.. entities.GetComponents<UiViewComponent>().Select(x => x.Instance).OfType<UiInstance>().Where(x => x.Player == player)];
     }
 }

@@ -62,7 +62,7 @@ public sealed class UiViewBuilder<TModel> where TModel : class
 
     /// <summary>
     /// Adds a bar which is filled for the specified fraction between 0 and 1. Without a background the part which is not
-    /// filled has a dimmed version of the color of the bar.
+    /// filled has the color of the bar at half its brightness.
     /// </summary>
     public UiViewBuilder<TModel> ProgressBar(UiValue<TModel, UiRect> rect, Func<TModel, float> fraction, UiValue<TModel, Color> fill,
         Color? background = null, Func<TModel, bool>? visible = null, UiProgressBarStyle? style = null)
@@ -85,7 +85,7 @@ public sealed class UiViewBuilder<TModel> where TModel : class
             // The border lies below the bar as one rectangle, so it also shows through a transparent background.
             frame.Primitives[0] = UiPrimitive.Rectangle(at, style.BorderColor ?? new Color(0, 0, 0, (int)color.A), isVisible && bordered);
             frame.Primitives[1] = UiPrimitive.Rectangle(inner,
-                background ?? new Color((int)color.R, color.G, color.B, Math.Min(0x66, color.A / 2)), isVisible);
+                background ?? new Color(color.R / 2, color.G / 2, color.B / 2, (int)color.A), isVisible);
             frame.Primitives[2] = UiPrimitive.Rectangle(Filled(inner, value, style.Direction), color, isVisible);
         });
     }
@@ -126,6 +126,29 @@ public sealed class UiViewBuilder<TModel> where TModel : class
 
             Clickable(frame, model, 0, UiPrimitive.Rectangle(at, background.Get(model), isVisible), action);
             frame.Primitives[1] = UiPrimitive.Label(textRect, caption.Get(model), style, textColor.Get(model), isVisible);
+        });
+    }
+
+    /// <summary>
+    /// Adds a button which uses one text draw instead of two: the caption with a box behind it. The box is less exact than
+    /// the background of <see cref="Button" />: its size follows from the letters, and the area which can be clicked may not
+    /// match it.
+    /// </summary>
+    public UiViewBuilder<TModel> CompactButton(UiValue<TModel, UiRect> rect, UiValue<TModel, string> caption,
+        Action<UiInstance<TModel>> click, UiValue<TModel, Color> background, UiTextStyle? style = null,
+        Func<TModel, bool>? visible = null, UiValue<TModel, Color>? captionColor = null, Func<TModel, bool>? enabled = null)
+    {
+        ArgumentNullException.ThrowIfNull(click);
+
+        style ??= new UiTextStyle { Alignment = TextDrawAlignment.Center };
+        var textColor = captionColor ?? Color.White;
+
+        return Add(1, (model, frame) =>
+        {
+            var primitive = UiPrimitive.BoxLabel(frame.Place(rect.Get(model)), caption.Get(model), style, textColor.Get(model),
+                background.Get(model), visible?.Invoke(model) ?? true);
+
+            Clickable(frame, model, 0, primitive, enabled?.Invoke(model) ?? true ? click : null);
         });
     }
 

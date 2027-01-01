@@ -1,7 +1,7 @@
 namespace SampSharp.Entities.SAMP.UI.Editor;
 
 // What a player sees of the editor: the edited view, with the toolbar or a panel on top of it.
-internal sealed class EditorScreen(IUiSurface surface, Player player)
+internal sealed class EditorScreen(IUiSurface surface, Player player, EntityId parent)
 {
     private const int MaxTextDraws = 256;
 
@@ -12,7 +12,8 @@ internal sealed class EditorScreen(IUiSurface surface, Player player)
     public void Show(UiPrimitive[] preview, UiContent overlay)
     {
         // The overlay is what the player works with, so the preview is what gives up text draws.
-        _layers.Preview = UiContent.Of(preview[..Math.Min(preview.Length, MaxTextDraws - overlay.PrimitiveCount)]);
+        var available = MaxTextDraws - overlay.PrimitiveCount - UiBoxFlush.After(preview).Count();
+        _layers.Preview = UiContent.Of(preview[..Math.Min(preview.Length, available)]);
         _layers.Overlay = overlay;
         var size = (_layers.Preview.PrimitiveCount, _layers.Overlay.PrimitiveCount);
 
@@ -24,7 +25,7 @@ internal sealed class EditorScreen(IUiSurface surface, Player player)
             var view = UiView.Create<Layers>(ui => ui
                 .Slot(size.Item1, x => x.Preview, interactive: false)
                 .Slot(size.Item2, x => x.Overlay));
-            _instance = new UiInstance<Layers>(surface, player, view, _layers);
+            _instance = new UiInstance<Layers>(surface, player, parent, view, _layers);
         }
 
         _instance.Refresh();

@@ -66,6 +66,16 @@ player.AddComponent<PlayerStatus>().Health = player.Health; // shown on the next
 player.GetComponent<PlayerStatus>()?.Destroy();
 ```
 
+The component can also be on an entity below the player, so that a player can have several of the same view. The entity
+has to be made with the player or one of its descendants as parent; SampSharp cannot move it there later:
+
+```csharp
+var bar = entityManager.AddComponent<PlayerStatus>(EntityId.NewEntityId(), player.Entity);
+```
+
+The text draws of a view are children of an entity of their own, below the entity of the component. Destroying that
+entity, one above it or the player removes the view.
+
 If there are several views of the model, give the name: `[UiModel("hud/status")]`. With `AutoShow = false` it is only
 shown by code.
 
@@ -81,8 +91,8 @@ file these are:
 
 The model can also be a binding, such as `"{Vehicle}"`.
 
-A progress bar fills to the right, and has a border and a dimmed background, like the classic SA-MP one. In code that is
-set with a `UiProgressBarStyle`, in a view file with `direction` (`Right`, `Left`, `Up` or `Down`), `border` (`[1.2, 2]`,
+A progress bar fills to the right, and has a black border and a darker background, like the bars in the statistics of the game. In code that is
+set with a `UiProgressBarStyle`, in a view file with `direction` (`Right`, `Left`, `Up` or `Down`), `border` (`[2, 2]`,
 or `[0, 0]` for none), `borderColor` and `background`. In a view file `value` is a number or a `{Property}`, and `max` is
 100 unless it is given.
 
@@ -164,6 +174,14 @@ the file is loaded.
 
 In code, `UiTextStyle.BoxColor` puts a box behind a text; in a view file this is `"box":"#00000080"`. The box is as high as
 the lines of the text, which follows the letter height (`height`) rather than the height of the rectangle.
+
+The game draws translucent sprites which follow a text draw with a box as opaque ones. To prevent that, the library adds an
+empty text draw after each run of text draws with a box, so a box costs one extra text draw unless the next one has a box
+too.
+
+A button uses two text draws: its background and its caption. With `"compact": true`, or `CompactButton` in code, it uses
+one: the caption with a box. With the extra text draw of a box this only saves text draws for buttons which follow each
+other. Its size and clickable area are less exact, and the height of the letters follows from the height of the button.
 
 A view file can have `components`, which elements of the type `include` or `repeat` show:
 

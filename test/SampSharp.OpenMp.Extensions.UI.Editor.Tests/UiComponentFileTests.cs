@@ -20,12 +20,14 @@ public sealed class UiComponentFileTests : IDisposable
 
     public UiComponentFileTests()
     {
+        _player.Setup(x => x.Entity).Returns(EntityId.NewEntityId());
         _store = new UiFileViewStore(_directory);
 
         var environment = new SampSharpEnvironment(GetType().Assembly, default, default, null!, Environments.Development);
         var models = new UiModels(new ServiceCollection().BuildServiceProvider(), [new UiModelAssembly(GetType().Assembly)]);
         _library = new UiViewLibrary([_store], environment);
-        _service = new UiEditorService(_surface, _dialogs, environment, new UiEditorOptions(), TimeProvider.System, _library, models);
+        _service = new UiEditorService(_surface, _dialogs, environment, new UiEditorOptions(), TimeProvider.System,
+            _surface.Entities, _library, models);
     }
 
     private EditorSession Session => _service.Find(_player.Object)!;
@@ -44,7 +46,7 @@ public sealed class UiComponentFileTests : IDisposable
         Edit("Make component");
         _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, "shared/row"));
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 1, null));
-        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 0, null));
+        _dialogs.Respond(new MessageDialogResponse(DialogResponse.LeftButton));
 
         _store.Read("shared/row").ShouldBeNull();
         Save();
@@ -56,6 +58,27 @@ public sealed class UiComponentFileTests : IDisposable
     }
 
     [Fact]
+    public void Add_should_leave_empty_what_the_model_lacks()
+    {
+        _store.Write("shared/row", """
+            { "elements": [ { "type": "button", "rect": [0, 0, 50, 15], "caption": "{Unknown}", "click": "Missing", "background": "#000000" } ] }
+            """);
+        WriteView("");
+        Open();
+
+        ClickButton("Add");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 6, null));
+        Save();
+
+        var element = UiDocument.Parse(_store.Read("main")!).Elements.ShouldHaveSingleItem();
+        element.Parameters!["click"].ShouldBeEmpty();
+        element.Parameters["caption"].ShouldBeEmpty();
+        var component = UiDocumentComponent.Parse(_store.Read("shared/row")!);
+        component.Parameters!["click"].ShouldBe("Missing");
+        component.Elements[0].Click.ShouldBe("{$click}");
+    }
+
+    [Fact]
     public void Add_should_offer_the_component_files()
     {
         _store.Write("shared/row", Row);
@@ -64,7 +87,6 @@ public sealed class UiComponentFileTests : IDisposable
 
         ClickButton("Add");
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 6, null));
-        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 0, null));
         Save();
 
         var element = UiDocument.Parse(_store.Read("main")!).Elements.ShouldHaveSingleItem();

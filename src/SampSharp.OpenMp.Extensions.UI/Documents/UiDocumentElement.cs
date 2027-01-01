@@ -22,6 +22,7 @@ internal sealed class UiDocumentElement
     public float[]? Border { get; set; }
     public string? BorderColor { get; set; }
     public string? Caption { get; set; }
+    public bool? Compact { get; set; }
     public string? Click { get; set; }
     public string? Sprite { get; set; }
 

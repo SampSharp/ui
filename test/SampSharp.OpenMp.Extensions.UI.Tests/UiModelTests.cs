@@ -7,14 +7,14 @@ namespace SampSharp.Entities.SAMP.UI.Tests;
 public sealed partial class UiModelTests
 {
     private readonly FakeSurface _surface = new();
-    private readonly Player _player = new Mock<Player>(MockBehavior.Loose, null!, default(SampSharp.OpenMp.Core.Api.IPlayer)).Object;
+    private readonly Player _player = TestPlayer.Create();
 
     private static readonly UiView<Bar> _view = UiView.Create<Bar>(ui => ui.Text(new UiRect(0, 0, 10, 10), ui.Bind(x => $"{x.Health} {x.Name}")));
 
     [Fact]
     public void Flush_should_show_a_change_of_a_generated_property_of_a_component()
     {
-        var service = new UiService(_surface);
+        var service = new UiService(_surface, _surface.Entities);
         var model = new Bar();
         service.Show(_player, _view, model);
 
@@ -28,7 +28,7 @@ public sealed partial class UiModelTests
     [Fact]
     public void Flush_should_show_a_change_which_is_notified()
     {
-        var service = new UiService(_surface);
+        var service = new UiService(_surface, _surface.Entities);
         var model = new Bar();
         service.Show(_player, _view, model);
 
@@ -41,7 +41,7 @@ public sealed partial class UiModelTests
     [Fact]
     public void Flush_should_not_follow_a_model_after_its_view_is_closed()
     {
-        var service = new UiService(_surface);
+        var service = new UiService(_surface, _surface.Entities);
         var model = new Bar();
         service.Show(_player, _view, model).Close();
 
@@ -62,9 +62,12 @@ public sealed partial class UiModelTests
         var component = new Bar();
         var library = new UiViewLibrary([store.Object]);
         var models = new UiModels(new EmptyServices(), [new UiModelAssembly(typeof(Bar).Assembly)]);
-        var views = new UiComponentViews(new UiService(_surface, library), library, models);
+        var views = new UiComponentViews(new UiService(_surface, _surface.Entities, library), library, models,
+            _surface.Entities);
+        var player = TestPlayer.Add(_surface.Entities);
+        _surface.Entities.AddComponent(player.Entity, component);
 
-        views.Add(component, _player);
+        views.Add(component);
         _surface.Handles.ShouldBeEmpty();
         views.Update();
         views.Update();

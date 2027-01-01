@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="SampSharp.OpenMp.Entities" Version="$(SampSharpVersion)" />
+    <PackageVersion Include="SampSharp.OpenMp.Extensions.Inspector" Version="1.0.0-prerelease1" />
     <PackageVersion Include="SampSharp.Sdk" Version="$(SampSharpVersion)" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />

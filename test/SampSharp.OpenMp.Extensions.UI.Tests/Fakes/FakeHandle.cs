@@ -1,6 +1,6 @@
 namespace SampSharp.Entities.SAMP.UI.Tests;
 
-internal sealed class FakeHandle : IUiHandle
+internal sealed class FakeHandle(IEntityManager entities) : IUiHandle
 {
     public EntityId Id { get; } = EntityId.NewEntityId();
 
@@ -16,5 +16,6 @@ internal sealed class FakeHandle : IUiHandle
     public void Destroy()
     {
         Destroyed = true;
+        entities.Destroy(Id);
     }
 }

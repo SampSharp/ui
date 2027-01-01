@@ -70,6 +70,24 @@ internal readonly record struct UiPrimitive
         };
     }
 
+    // A caption with its background in one text draw: the box of the text. The height of the box follows from the height of
+    // the letters, so these are chosen to fill the rectangle.
+    public static UiPrimitive BoxLabel(UiRect rect, string? text, UiTextStyle style, Color color, Color background, bool visible)
+    {
+        // The game draws the box 4 screen pixels larger on each side than asked, which is about this much.
+        const float overhang = 1.5f;
+
+        var label = Label(rect, text, style with { Height = rect.Height - (overhang * 2) }, color, visible);
+
+        return label with
+        {
+            Position = label.Position with { Y = rect.Y + overhang },
+            // The width of the box of centered text.
+            TextSize = style.Alignment == TextDrawAlignment.Center ? label.TextSize with { Y = rect.Width - (overhang * 2) } : label.TextSize,
+            BoxColor = background
+        };
+    }
+
     public static UiPrimitive Label(UiRect rect, string? text, UiTextStyle style, Color color, bool visible)
     {
         // The meaning of the position and the text size depends on the alignment.

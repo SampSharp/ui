@@ -8,7 +8,7 @@ public partial class UiServiceTests
 {
     private readonly FakeSurface _surface = new();
     private readonly UiService _service;
-    private readonly Player _player = new Mock<Player>(MockBehavior.Loose, null!, default(SampSharp.OpenMp.Core.Api.IPlayer)).Object;
+    private readonly Player _player = TestPlayer.Create();
 
     private static readonly UiView<Model> _view = UiView.Create<Model>(ui => ui
         .Text(new UiRect(0, 0, 100, 10), (Func<Model, string>)(m => m.Name))
@@ -16,7 +16,7 @@ public partial class UiServiceTests
 
     public UiServiceTests()
     {
-        _service = new UiService(_surface);
+        _service = new UiService(_surface, _surface.Entities);
     }
 
     [Fact]
