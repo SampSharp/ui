@@ -18,7 +18,7 @@ internal sealed partial class EditorSession
     private readonly EditorScreen _screen;
     private readonly IDialogService _dialogs;
     private readonly TimeProvider _time;
-    private readonly Action<EditorSession> _closed;
+    private readonly Action _closed;
     private readonly List<string> _recentColors;
     private int _selected;
     private readonly Stack<int> _parents = new();
@@ -27,12 +27,12 @@ internal sealed partial class EditorSession
     private Keys _previousKeys;
 
     public EditorSession(Player player, EditorFile file, EditorDocument document, IUiSurface surface, IDialogService dialogs, TimeProvider time,
-        List<string> recentColors, Action<EditorSession> closed)
+        List<string> recentColors, EntityId entity, Action closed)
     {
         _player = player;
         _file = file;
         _document = document;
-        _screen = new EditorScreen(surface, player);
+        _screen = new EditorScreen(surface, player, entity);
         _dialogs = dialogs;
         _time = time;
         _closed = closed;
@@ -149,7 +149,19 @@ internal sealed partial class EditorSession
         }
 
         _player.ToggleControllable(true);
-        _closed(this);
+        _closed();
+    }
+
+    // The entity of the session was destroyed, such as because the player left. The player is left alone.
+    public void Discard()
+    {
+        if (Mode == EditorMode.Closed)
+        {
+            return;
+        }
+
+        Mode = EditorMode.Closed;
+        _screen.Destroy();
     }
 
     private void EnterCursor()

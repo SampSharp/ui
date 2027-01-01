@@ -1,7 +1,7 @@
 namespace SampSharp.Entities.SAMP.UI.Editor;
 
 // What a player sees of the editor: the edited view, with the toolbar or a panel on top of it.
-internal sealed class EditorScreen(IUiSurface surface, Player player)
+internal sealed class EditorScreen(IUiSurface surface, Player player, EntityId parent)
 {
     private const int MaxTextDraws = 256;
 
@@ -24,7 +24,7 @@ internal sealed class EditorScreen(IUiSurface surface, Player player)
             var view = UiView.Create<Layers>(ui => ui
                 .Slot(size.Item1, x => x.Preview, interactive: false)
                 .Slot(size.Item2, x => x.Overlay));
-            _instance = new UiInstance<Layers>(surface, player, view, _layers);
+            _instance = new UiInstance<Layers>(surface, player, parent, view, _layers);
         }
 
         _instance.Refresh();

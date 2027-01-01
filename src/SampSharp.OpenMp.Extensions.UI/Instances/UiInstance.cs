@@ -42,8 +42,6 @@ public abstract class UiInstance
     // The culture with which the view is formatted; that of the thread if there is none.
     internal Func<CultureInfo?>? Culture { get; set; }
 
-    internal abstract IEnumerable<EntityId> Elements { get; }
-
     /// <summary>
     /// Shows the current values of the model to the player. Only needed for models which do not tell about their changes,
     /// see <see cref="UiModelExtensions" />.

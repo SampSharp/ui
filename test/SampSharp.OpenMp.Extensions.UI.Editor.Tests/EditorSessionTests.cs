@@ -19,6 +19,7 @@ public sealed class EditorSessionTests : IDisposable
 
     public EditorSessionTests()
     {
+        _player.Setup(x => x.Entity).Returns(EntityId.NewEntityId());
         File.WriteAllText(_path, """
             {
               "elements": [
@@ -37,7 +38,22 @@ public sealed class EditorSessionTests : IDisposable
             }));
 
         var environment = new SampSharpEnvironment(GetType().Assembly, default, default, null!, Environments.Development);
-        _service = new UiEditorService(_surface, _dialogs, environment, new UiEditorOptions(), _time);
+        _service = new UiEditorService(_surface, _dialogs, environment, new UiEditorOptions(), _time,
+            _surface.Entities);
+    }
+
+    [Fact]
+    public void Destroying_the_player_should_close_the_editor_without_calls_to_the_player()
+    {
+        _service.Open(_player.Object, _path, new Model());
+        _player.Invocations.Clear();
+
+        _surface.Entities.Destroy(_player.Object.Entity);
+
+        _service.Find(_player.Object).ShouldBeNull();
+        _surface.Handles.ShouldAllBe(x => x.Destroyed);
+        _player.Verify(x => x.CancelSelectTextDraw(), Times.Never);
+        _player.Verify(x => x.ToggleControllable(It.IsAny<bool>()), Times.Never);
     }
 
     private delegate void GetKeys(out Keys keys, out int upDown, out int leftRight);

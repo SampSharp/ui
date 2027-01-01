@@ -11,13 +11,13 @@ public class UiClickTests
         """;
 
     private readonly FakeSurface _surface = new();
-    private readonly Player _player = new Mock<Player>(MockBehavior.Loose, null!, default(SampSharp.OpenMp.Core.Api.IPlayer)).Object;
+    private readonly Player _player = TestPlayer.Create();
 
     [Fact]
     public void Click_should_pass_the_player_and_the_instance_to_the_action()
     {
         var model = new Model();
-        var service = new UiService(_surface);
+        var service = new UiService(_surface, _surface.Entities);
         var instance = service.Show(_player, UiView.Parse<Model>(Json.Replace("Press", "WithPlayer")), model);
         service.Click(_surface.Handles[0].Id);
 
@@ -32,7 +32,7 @@ public class UiClickTests
     [Fact]
     public void Parse_should_not_make_an_element_clickable_without_an_action()
     {
-        new UiService(_surface).Show(_player, UiView.Parse<Model>(Json), new Model());
+        new UiService(_surface, _surface.Entities).Show(_player, UiView.Parse<Model>(Json), new Model());
 
         _surface.Handles[0].Applied[0].Selectable.ShouldBeFalse();
     }

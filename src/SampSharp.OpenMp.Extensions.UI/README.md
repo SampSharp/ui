@@ -66,6 +66,16 @@ player.AddComponent<PlayerStatus>().Health = player.Health; // shown on the next
 player.GetComponent<PlayerStatus>()?.Destroy();
 ```
 
+The component can also be on an entity below the player, so that a player can have several of the same view. The entity
+has to be made with the player or one of its descendants as parent; SampSharp cannot move it there later:
+
+```csharp
+var bar = entityManager.AddComponent<PlayerStatus>(EntityId.NewEntityId(), player.Entity);
+```
+
+The text draws of a view are children of an entity of their own, below the entity of the component. Destroying that
+entity, one above it or the player removes the view.
+
 If there are several views of the model, give the name: `[UiModel("hud/status")]`. With `AutoShow = false` it is only
 shown by code.
 

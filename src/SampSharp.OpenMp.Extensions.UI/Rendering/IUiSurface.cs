@@ -4,5 +4,5 @@ namespace SampSharp.Entities.SAMP.UI;
 internal interface IUiSurface
 {
     // The handles are returned in drawing order: later ones are drawn on top.
-    IReadOnlyList<IUiHandle> Create(Player player, int count);
+    IReadOnlyList<IUiHandle> Create(Player player, int count, EntityId parent);
 }

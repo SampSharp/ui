@@ -20,12 +20,14 @@ public sealed class UiComponentFileTests : IDisposable
 
     public UiComponentFileTests()
     {
+        _player.Setup(x => x.Entity).Returns(EntityId.NewEntityId());
         _store = new UiFileViewStore(_directory);
 
         var environment = new SampSharpEnvironment(GetType().Assembly, default, default, null!, Environments.Development);
         var models = new UiModels(new ServiceCollection().BuildServiceProvider(), [new UiModelAssembly(GetType().Assembly)]);
         _library = new UiViewLibrary([_store], environment);
-        _service = new UiEditorService(_surface, _dialogs, environment, new UiEditorOptions(), TimeProvider.System, _library, models);
+        _service = new UiEditorService(_surface, _dialogs, environment, new UiEditorOptions(), TimeProvider.System,
+            _surface.Entities, _library, models);
     }
 
     private EditorSession Session => _service.Find(_player.Object)!;

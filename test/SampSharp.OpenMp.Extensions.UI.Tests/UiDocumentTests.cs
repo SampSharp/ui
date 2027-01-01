@@ -85,9 +85,9 @@ public class UiDocumentTests
             { "elements": [ { "type": "button", "rect": [0, 0, 10, 10], "caption": "a", "click": "Press", "background": "#000000" } ] }
             """);
         var model = new Model();
-        var player = new Mock<Player>(MockBehavior.Loose, null!, default(SampSharp.OpenMp.Core.Api.IPlayer)).Object;
+        var player = TestPlayer.Create();
         var surface = new FakeSurface();
-        var service = new UiService(surface);
+        var service = new UiService(surface, surface.Entities);
 
         service.Show(player, view, model);
         service.Click(surface.Handles[0].Id);

@@ -15,11 +15,11 @@ public sealed class UiInstance<TModel> : UiInstance where TModel : class
     private Action<UiInstance>?[] _clicks = [];
     private HashSet<object> _observed = [];
 
-    internal UiInstance(IUiSurface surface, Player player, UiView<TModel> view, TModel model) : base(player)
+    internal UiInstance(IUiSurface surface, Player player, EntityId parent, UiView<TModel> view, TModel model) : base(player)
     {
         _view = view;
         Model = model;
-        _handles = surface.Create(player, view.PrimitiveCount);
+        _handles = surface.Create(player, view.PrimitiveCount, parent);
     }
 
     private UiInstance(UiInstance owner, TModel model) : base(owner.Player, owner)
@@ -39,8 +39,6 @@ public sealed class UiInstance<TModel> : UiInstance where TModel : class
     /// Gets the model which provides the values of the view.
     /// </summary>
     public TModel Model { get; }
-
-    internal override IEnumerable<EntityId> Elements => _handles.Select(x => x.Id);
 
     internal void Open()
     {

@@ -4,7 +4,7 @@ namespace SampSharp.Entities.SAMP.UI;
 
 internal sealed class TextDrawSurface(IWorldService worldService) : IUiSurface
 {
-    public IReadOnlyList<IUiHandle> Create(Player player, int count)
+    public IReadOnlyList<IUiHandle> Create(Player player, int count, EntityId parent)
     {
         var textDraws = new List<PlayerTextDraw>(count);
 
@@ -12,7 +12,7 @@ internal sealed class TextDrawSurface(IWorldService worldService) : IUiSurface
         {
             for (var i = 0; i < count; i++)
             {
-                textDraws.Add(worldService.CreatePlayerTextDraw(player, Vector2.Zero, "_", player.Entity));
+                textDraws.Add(worldService.CreatePlayerTextDraw(player, Vector2.Zero, "_", parent));
             }
         }
         catch

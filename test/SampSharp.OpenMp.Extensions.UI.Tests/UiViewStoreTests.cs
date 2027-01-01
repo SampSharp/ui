@@ -9,7 +9,7 @@ public sealed class UiViewStoreTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
     private readonly FakeSurface _surface = new();
-    private readonly Player _player = new Mock<Player>(MockBehavior.Loose, null!, default(SampSharp.OpenMp.Core.Api.IPlayer)).Object;
+    private readonly Player _player = TestPlayer.Create();
     private readonly UiFileViewStore _store;
 
     public UiViewStoreTests()
@@ -132,7 +132,7 @@ public sealed class UiViewStoreTests : IDisposable
 
     private UiService Service()
     {
-        return new UiService(_surface, new UiViewLibrary([_store]));
+        return new UiService(_surface, _surface.Entities, new UiViewLibrary([_store]));
     }
 
     private void Write(string name, Type model, string text)

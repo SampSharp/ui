@@ -24,10 +24,4 @@ internal sealed class UiEditorSystem(UiEditorService editor) : ITickingSystem
     {
         editor.Find(player)?.CancelSelection();
     }
-
-    [Event]
-    public void OnPlayerDisconnect(Player player, DisconnectReason _)
-    {
-        editor.Close(player);
-    }
 }
