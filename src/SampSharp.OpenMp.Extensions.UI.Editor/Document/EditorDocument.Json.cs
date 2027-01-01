@@ -29,7 +29,10 @@ internal sealed partial class EditorDocument
         AppendElements(result, document.Elements, "    ");
         result.Append("\n  ]");
 
-        if (document.Components is { Count: > 0 } components)
+        // Those in files of their own are not part of the view file.
+        var components = document.Components?.Where(x => !document.Shared.Contains(x.Key)).ToList();
+
+        if (components is { Count: > 0 })
         {
             result.Append(",\n  \"components\": {");
             var separator = string.Empty;
@@ -55,10 +58,29 @@ internal sealed partial class EditorDocument
         return result.Append("\n}\n").ToString();
     }
 
+    // A component in a file of its own.
+    private static string ToJson(UiDocumentComponent component)
+    {
+        var result = new StringBuilder("{\n");
+
+        if (component.Parameters is { Count: > 0 } parameters)
+        {
+            result.Append("  \"parameters\": ").Append(JsonSerializer.Serialize(parameters, _options)).Append(",\n");
+        }
+
+        result.Append("  \"elements\": [");
+        AppendElements(result, component.Elements, "    ");
+        return result.Append("\n  ]\n}\n").ToString();
+    }
+
     private static void AppendElements(StringBuilder result, List<UiDocumentElement> elements, string indent)
     {
         result.AppendJoin(',', elements.Select(x => "\n" + indent + JsonSerializer.Serialize(x, _options)));
     }
 
-    public IReadOnlyList<string> ComponentNames => [.. _document.Components?.Keys ?? Enumerable.Empty<string>()];
+    // Those of the view and those of the files which can be used.
+    public IReadOnlyList<string> ComponentNames =>
+    [
+        .. (_document.Components?.Keys ?? Enumerable.Empty<string>()).Union(_library?.ComponentFiles() ?? [], StringComparer.Ordinal)
+    ];
 }

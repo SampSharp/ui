@@ -88,11 +88,11 @@ internal sealed partial class EditorSession
         ];
         var list = PropertyList($"Edit {Element.Type}", "Edit", properties);
 
-        var hasComponent = Element.Type is "include" or "repeat";
-        list.Add(hasComponent ? "Edit component" : "Make component", " ");
-        if (_document.Scope.Component != null)
+        var actions = ComponentActions(Element);
+
+        foreach (var (name, _) in actions)
         {
-            list.Add("Use parameter", " ");
+            list.Add(name, " ");
         }
 
         ShowTable(list, index =>
@@ -101,17 +101,55 @@ internal sealed partial class EditorSession
             {
                 ShowProperty(properties[index]);
             }
-            else if (index > properties.Count)
-            {
-                ShowParameterProperties();
-            }
-            else if (hasComponent)
-            {
-                EnterComponent();
-            }
             else
             {
-                ShowComponentName();
+                actions[index - properties.Count].Picked();
+            }
+        });
+    }
+
+    // The rows after the properties.
+    private List<(string Name, Action Picked)> ComponentActions(UiDocumentElement element)
+    {
+        var actions = new List<(string Name, Action Picked)>();
+
+        if (element.Type is not ("include" or "repeat"))
+        {
+            actions.Add(("Make component", ShowComponentName));
+        }
+        else if (_document.IsShared(element.Component))
+        {
+            actions.Add(("Edit shared component", EnterComponent));
+        }
+        else
+        {
+            actions.Add(("Edit component", EnterComponent));
+
+            if (element.Component is { } component && _document.CanShare)
+            {
+                actions.Add(("Move component to file", () => ShowFileName(component)));
+            }
+        }
+
+        if (_document.Scope.Component != null)
+        {
+            actions.Add(("Use parameter", ShowParameterProperties));
+        }
+
+        return actions;
+    }
+
+    private void ShowFileName(string component)
+    {
+        var dialog = new InputDialog("Move component to file",
+            $"Name of the file, such as \"shared/button\". Leave empty to use \"{component}\".", "OK", "Back");
+
+        ShowDialog(dialog, response =>
+        {
+            if (response.Response == DialogResponse.LeftButton)
+            {
+                var name = response.InputText?.Trim() ?? string.Empty;
+                TryChange(() => _document.Share(component, name.Length == 0 ? component : name));
             }
         });
     }
@@ -202,10 +240,30 @@ internal sealed partial class EditorSession
         {
             if (response.Response == DialogResponse.LeftButton)
             {
-                var name = response.InputText?.Trim() ?? string.Empty;
-                ShowComponentUse(name, source => TryChange(() => _document.MakeComponent(_selected, name, source)));
+                ShowComponentPlace(response.InputText?.Trim() ?? string.Empty);
             }
         });
+    }
+
+    // In the view, or in a file of its own so that other views can use it too.
+    private void ShowComponentPlace(string name)
+    {
+        // A component in a file cannot have components of a view.
+        var inFile = _document.IsShared(_document.Scope.Component);
+
+        if (inFile || !_document.CanShare)
+        {
+            ShowNewComponentUse(name, inFile);
+            return;
+        }
+
+        var list = new ListDialog($"Where to keep {name}", "OK", "Back") { "In this view", "In its own file, for other views too" };
+        ShowList(list, index => ShowNewComponentUse(name, index == 1));
+    }
+
+    private void ShowNewComponentUse(string name, bool shared)
+    {
+        ShowComponentUse(name, source => TryChange(() => _document.MakeComponent(_selected, name, source, shared)));
     }
 
     // Once, or for each item of a list.

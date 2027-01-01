@@ -14,7 +14,11 @@ internal sealed partial class EditorSession
         }
 
         // A component cannot show itself.
-        var components = _document.ComponentNames.Where(x => x != _document.Scope.Component).ToArray();
+        // A component in a file cannot have components of a view.
+        var inFile = _document.IsShared(_document.Scope.Component);
+        var components = _document.ComponentNames
+            .Where(x => x != _document.Scope.Component && (!inFile || !_document.IsLocal(x)))
+            .ToArray();
         foreach (var name in components)
         {
             list.Add($"Component {name}");
@@ -157,13 +161,20 @@ internal sealed partial class EditorSession
 
     private void RequestSave()
     {
-        Confirm("Save", $"Overwrite {_file.Name}?", "Save", Save);
+        var files = _document.ChangedFiles;
+        var also = files.Count == 0
+            ? string.Empty
+            : $"\nAlso saves {string.Join(", ", files)}, which changes every view that uses it.";
+
+        Confirm("Save", $"Overwrite {_file.Name}?{also}", "Save", Save);
     }
 
     private void Save()
     {
         try
         {
+            // First the files which the view uses.
+            _document.SaveFiles();
             _file.Write!(_document.ToJson());
         }
         // Any store can be used, each with its own exceptions.
