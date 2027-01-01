@@ -10,8 +10,6 @@ This is a proof of concept. No packages have been released yet.
 | `SampSharp.OpenMp.Extensions.UI` | Views, data binding, panels, texts, progress bars, buttons, sprites, model previews and `*.ui.json` files, see its [README](src/SampSharp.OpenMp.Extensions.UI/README.md) |
 | `SampSharp.OpenMp.Extensions.UI.Editor` | An in-game editor for `*.ui.json` files, see its [README](src/SampSharp.OpenMp.Extensions.UI.Editor/README.md) |
 
-The design is in [DESIGN.md](DESIGN.md) and [EDITOR.md](EDITOR.md).
-
 ## Trying it
 
 ```

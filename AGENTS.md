@@ -32,7 +32,8 @@ Both libraries keep one type per file, in folders by subject. The namespace does
 ## Text draws
 
 - Keep text draw calls behind `IUiSurface`, so views can be tested without a server.
-- Unit tests cannot show how a client renders; `DESIGN.md` lists what was verified in game.
+- Unit tests cannot show how a client renders, so try changes of the drawing in game. Verified there: player text draws
+  are drawn above global ones, and among player text draws the ID decides the order, not when they are shown.
 
 ## Code conventions
 
