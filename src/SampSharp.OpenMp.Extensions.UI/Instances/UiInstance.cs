@@ -3,6 +3,14 @@ using System.ComponentModel;
 
 namespace SampSharp.Entities.SAMP.UI;
 
+// The elements of a view which an instance shows: all of them, or for a shared view those for everyone or for one player.
+internal enum UiPart
+{
+    All,
+    Shared,
+    Personal
+}
+
 /// <summary>
 /// A view which is shown to a player.
 /// </summary>
@@ -54,6 +62,13 @@ public abstract class UiInstance
     public abstract void Close();
 
     internal abstract void Click(EntityId element);
+
+    internal Action<string>? Warned { get; set; }
+
+    internal void Warn(string message)
+    {
+        (_owner ?? this).Warned?.Invoke(message);
+    }
 
     // Changes are collected until the next server tick. Models may be changed on any thread.
     private protected void Invalidate()

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Reflection;
+using System.Text.RegularExpressions;
 
 namespace SampSharp.Entities.SAMP.UI;
 
@@ -8,6 +9,8 @@ namespace SampSharp.Entities.SAMP.UI;
 internal static class UiDocumentLoader<TModel> where TModel : class
 {
     private const int MaxCount = 256;
+
+    private static readonly Regex _componentBinding = new(@"\{[A-Za-z_]\w*\.[A-Za-z_]");
 
     private static readonly Type[] _numbers =
         [typeof(float), typeof(double), typeof(int), typeof(long), typeof(short), typeof(byte), typeof(uint), typeof(decimal)];
@@ -27,7 +30,16 @@ internal static class UiDocumentLoader<TModel> where TModel : class
             {
                 try
                 {
-                    Add(ui, document, elements[i], containers, placeholders);
+                    var element = elements[i];
+
+                    if (element.Personal == true || ShowsComponent(element))
+                    {
+                        ui.Personal(x => Add(x, document, element, containers, placeholders));
+                    }
+                    else
+                    {
+                        Add(ui, document, element, containers, placeholders);
+                    }
                 }
                 catch (UiDocumentException e)
                 {
@@ -35,6 +47,18 @@ internal static class UiDocumentLoader<TModel> where TModel : class
                 }
             }
         });
+    }
+
+    // Whether the element shows something of a component of the player, such as "{Score.Points}".
+    private static bool ShowsComponent(UiDocumentElement element)
+    {
+        var values = new[]
+        {
+            element.Text, element.Caption, element.Value, element.Visible, element.Enabled, element.Color, element.Fill,
+            element.Sprite, element.Model
+        }.Concat(element.Rect?.Select(x => x.Binding) ?? []).Concat(element.Parameters?.Values.Cast<string?>() ?? []);
+
+        return values.Any(x => x != null && _componentBinding.IsMatch(x));
     }
 
     public static Func<TModel, float> Coordinate(UiNumber number, UiPlaceholders? placeholders = null)

@@ -46,6 +46,7 @@ internal sealed class UiDocumentElement
     public int? Count { get; set; }
     public int? Columns { get; set; }
     public string? Enabled { get; set; }
+    public bool? Personal { get; set; }
     public Dictionary<string, string>? Parameters { get; set; }
 
     public UiDocumentElement Copy()
