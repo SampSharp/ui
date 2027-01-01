@@ -48,6 +48,9 @@ public sealed class UiInstance<TModel> : UiInstance where TModel : class
     /// </summary>
     public TModel Model { get; }
 
+    // The number of text draws which the view holds now.
+    internal int TextDraws => _handles.Count(x => x != null);
+
     internal void Open()
     {
         Refresh();
@@ -102,8 +105,11 @@ public sealed class UiInstance<TModel> : UiInstance where TModel : class
             if (!TryPlace(next))
             {
                 ReleaseAll();
-                throw new InvalidOperationException(
-                    $"The player has no text draws left for the {next.Count(x => x.Visible)} of this view.");
+                var needed = next.Count(x => x.Visible);
+
+                throw new InvalidOperationException(_part == UiPart.Shared
+                    ? $"The server has no global text draws left for the {needed} of this shared view."
+                    : $"The player has no text draws left for the {needed} of this view.");
             }
         }
 

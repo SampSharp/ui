@@ -75,6 +75,11 @@ internal sealed class TextDrawSurface(IWorldService worldService) : IUiSurface
         }
     }
 
+    public int Free(Player player)
+    {
+        return Taken(player).Count(x => !x);
+    }
+
     // Whether each ID of the player is in use. Checked up front, as creating a text draw in a full pool fails.
     private static bool[] Taken(Player player)
     {

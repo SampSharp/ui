@@ -111,6 +111,15 @@ public class UiSharedViewTests
         board.IsClosed.ShouldBeTrue();
     }
 
+    [Fact]
+    public void Add_should_say_that_the_server_has_no_global_text_draws_left()
+    {
+        _surface.SharedCapacity = 0;
+        var board = Board();
+
+        Should.Throw<InvalidOperationException>(() => board.Add(_first)).Message.ShouldContain("no global text draws left");
+    }
+
     private UiSharedInstance<Model> Board(string? extra = null)
     {
         var more = extra == null ? "" : $", {extra}";

@@ -11,6 +11,11 @@ internal sealed class FakeSurface : IUiSurface
     // The number of text draws which a player has.
     public int Capacity { get; set; } = 256;
 
+    public int Free(Player player)
+    {
+        return Capacity - Handles.Count(x => !x.Destroyed);
+    }
+
     public IUiHandle? TryCreate(Player player, EntityId parent, int above)
     {
         var used = Handles.Where(x => !x.Destroyed).Select(x => x.Order).ToHashSet();

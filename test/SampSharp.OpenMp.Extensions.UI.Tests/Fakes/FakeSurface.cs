@@ -11,6 +11,11 @@ internal sealed class FakeSurface : IUiSurface
     // The number of text draws which a player has.
     public int Capacity { get; set; } = 256;
 
+    public int Free(Player player)
+    {
+        return Capacity - Handles.Count(x => !x.Destroyed);
+    }
+
     public IUiHandle? TryCreate(Player player, EntityId parent, int above)
     {
         var used = Handles.Where(x => !x.Destroyed).Select(x => x.Order).ToHashSet();
@@ -31,6 +36,8 @@ internal sealed class FakeSurface : IUiSurface
 
     public List<FakeSharedTextDraw> Shared { get; } = [];
 
+    public int SharedCapacity { get; set; } = 2048;
+
     public IUiSharedTextDraw? TryCreateShared(in UiPrimitive state, int above)
     {
         var used = Shared.Where(x => !x.Destroyed).Select(x => x.Order).ToHashSet();
@@ -41,7 +48,7 @@ internal sealed class FakeSurface : IUiSurface
             order++;
         }
 
-        if (order <= above)
+        if (order <= above || order >= SharedCapacity)
         {
             return null;
         }
