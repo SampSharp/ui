@@ -24,7 +24,7 @@ internal sealed partial class EditorSession
         var preview = _document.Preview;
         var selected = Element == null ? default : BoundsOf(Element);
 
-        var available = Math.Max(0, MaxTextDraws - EditorViews.ChromeTextDraws - preview.Length);
+        var available = Math.Max(0, MaxTextDraws - EditorViews.ChromeTextDraws - preview.Count(x => x.Visible));
         var areas = ClickRegions.Create([.. _document.Elements.Select(BoundsOf)])
             .Take(available)
             .Select(x => new AreaModel(x.Rect, Highlight(x.Index == _selected), () => Select(x.Index)))

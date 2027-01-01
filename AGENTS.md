@@ -12,7 +12,8 @@ Both libraries keep one type per file, in folders by subject. The namespace does
 
 - `src/SampSharp.OpenMp.Extensions.UI`: the service, system and registration in the root, and:
   - `Views`: `UiView` and `UiViewBuilder` define views; `UiContent` is how views contain other views.
-  - `Instances`: `UiInstance` compares rendered primitives and applies the differences.
+  - `Instances`: `UiRenderer` compares rendered primitives and applies the differences; `UiInstance` and
+    `UiSharedInstance` are what a game mode holds.
   - `Rendering`: `UiPrimitive` translates rectangles into text draw properties; `IUiSurface` draws them.
   - `Documents`: `UiDocument`, `UiDocumentLoader` and `UiBindings` load `*.ui.json` files.
   - `Models`: `UiModelExtensions` reports changes of models; `UiComponentViews` shows the views of model components.

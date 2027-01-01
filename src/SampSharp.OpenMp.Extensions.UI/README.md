@@ -103,10 +103,11 @@ given back as elements appear and disappear. When a player has none left, showin
 
 ## Shared views
 
-`ShowShared` makes a view with one model for a number of players, such as a scoreboard:
+`CreateShared` makes a view with one model for a number of players, such as a scoreboard. Nobody sees it until they are
+added:
 
 ```csharp
-var board = uiService.ShowShared("scoreboard", new ScoreboardModel());
+var board = uiService.CreateShared("scoreboard", new ScoreboardModel());
 board.Add(player);
 board.Remove(player);
 board.Close();
@@ -122,6 +123,15 @@ board.Close();
 
 Buttons work as in other views: the handler receives the instance of the player who clicked, or the component of that
 player. The shared elements use the global text draws of the server, of which there are 2048.
+
+## Closing
+
+`Close` removes a view. Its `Closed` event tells when a view is gone, also when that is because the player left:
+
+```csharp
+var shop = uiService.Show(player, new ShopModel());
+shop.Closed += (_, _) => player.CancelSelectTextDraw();
+```
 
 ## Components and lists
 

@@ -12,13 +12,20 @@ internal sealed class FakeSharedTextDraw(UiPrimitive state, int order) : IUiShar
 
     public bool Destroyed { get; private set; }
 
-    public void Apply(in UiPrimitive next)
+    public EntityId Parent { get; init; }
+
+    public bool Apply(in UiPrimitive next, UiPrimitive? previous)
     {
         Text = next.Text;
+        return previous is not { } old || old with { Text = next.Text } != next;
     }
+
+    public int Shows { get; private set; }
 
     public void Show(Player player)
     {
+        Shows++;
+
         if (!Viewers.Any(x => ReferenceEquals(x, player)))
         {
             Viewers.Add(player);

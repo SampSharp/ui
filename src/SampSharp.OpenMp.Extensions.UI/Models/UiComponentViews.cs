@@ -15,6 +15,8 @@ internal sealed class UiComponentViews(
     private static readonly Action<ILogger, string, Exception?> _couldNotShow =
         LoggerMessage.Define<string>(LogLevel.Error, default, "Could not show the view of {Model}.");
 
+    private readonly Dictionary<Type, (Type Model, UiModelAttribute Attribute)?> _attributes = [];
+
     // The view is shown on the next tick, so that whoever adds the component can fill it first.
     public void Add(Component component)
     {
@@ -37,8 +39,14 @@ internal sealed class UiComponentViews(
         entities.AddComponent<UiPendingViewComponent>(entity).Player = player;
     }
 
+    // Called for every component which is destroyed, so others than view models are ignored right away.
     public void Remove(Component component)
     {
+        if (AttributeOf(component) is not { Attribute.AutoShow: true })
+        {
+            return;
+        }
+
         foreach (var view in ViewsOf(component))
         {
             view.DestroyEntity();
@@ -74,10 +82,18 @@ internal sealed class UiComponentViews(
 
     private (Type Model, UiModelAttribute Attribute)? AttributeOf(Component component)
     {
-        var model = models.Types.FirstOrDefault(x => x.IsInstanceOfType(component));
-        var attribute = model?.GetCustomAttribute<UiModelAttribute>();
+        var type = component.GetType();
 
-        return model == null || attribute == null ? null : (model, attribute);
+        if (!_attributes.TryGetValue(type, out var result))
+        {
+            var model = models.Types.FirstOrDefault(x => x.IsAssignableFrom(type));
+            var attribute = model?.GetCustomAttribute<UiModelAttribute>();
+
+            result = model == null || attribute == null ? null : (model, attribute);
+            _attributes[type] = result;
+        }
+
+        return result;
     }
 
     private void Show(Player player, UiViewComponent view)

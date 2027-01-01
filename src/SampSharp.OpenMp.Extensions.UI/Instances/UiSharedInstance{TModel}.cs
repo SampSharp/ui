@@ -9,20 +9,19 @@ namespace SampSharp.Entities.SAMP.UI;
 public sealed class UiSharedInstance<TModel> : IUiSharedView where TModel : class
 {
     private readonly Dictionary<Player, UiInstance<TModel>> _viewers = [];
-    private readonly UiGlobalSurface _surface;
-    private readonly Func<Player, UiInstance<TModel>> _show;
-    private readonly Func<UiInstance<TModel>> _create;
-    private readonly Action<IUiSharedView, bool> _active;
-    private UiInstance<TModel>? _shared;
+    private readonly UiService _service;
+    private readonly UiView<TModel> _view;
 
-    internal UiSharedInstance(TModel model, UiGlobalSurface surface, Func<UiInstance<TModel>> create,
-        Func<Player, UiInstance<TModel>> show, Action<IUiSharedView, bool> active)
+    // Only while at least one player sees the view.
+    private UiRenderer<TModel>? _renderer;
+    private UiGlobalCanvas? _canvas;
+    private UiSharedViewComponent? _component;
+
+    internal UiSharedInstance(UiService service, UiView<TModel> view, TModel model)
     {
+        _service = service;
+        _view = view;
         Model = model;
-        _surface = surface;
-        _create = create;
-        _show = show;
-        _active = active;
     }
 
     /// <summary>
@@ -41,9 +40,18 @@ public sealed class UiSharedInstance<TModel> : IUiSharedView where TModel : clas
     public bool IsClosed { get; private set; }
 
     /// <summary>
+    /// Occurs when the view is closed with <see cref="Close" />. It does not occur when the last player is removed or leaves,
+    /// after which the view can still be shown to others.
+    /// </summary>
+    public event EventHandler? Closed;
+
+    internal bool HasPersonal => _renderer?.HasPersonal == true;
+
+    /// <summary>
     /// Shows the view to a player. A click handler receives the instance of the player who clicked.
     /// </summary>
     /// <param name="player">The player.</param>
+    /// <exception cref="InvalidOperationException">There are no text draws left.</exception>
     public void Add(Player player)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -54,19 +62,16 @@ public sealed class UiSharedInstance<TModel> : IUiSharedView where TModel : clas
             return;
         }
 
-        if (_shared == null)
+        if (_renderer == null)
         {
-            var shared = _create();
-            shared.Open();
-            _shared = shared;
-            _active(this, true);
+            Open();
         }
 
-        _surface.Add(player);
+        _canvas!.Add(player);
 
         try
         {
-            var viewer = _show(player);
+            var viewer = _service.ShowPersonal(player, _view, this);
             _viewers[player] = viewer;
         }
         catch
@@ -98,7 +103,7 @@ public sealed class UiSharedInstance<TModel> : IUiSharedView where TModel : clas
     {
         ObjectDisposedException.ThrowIf(IsClosed, this);
 
-        _shared?.Refresh();
+        _renderer?.Render();
 
         foreach (var viewer in _viewers.Values.ToArray())
         {
@@ -107,44 +112,95 @@ public sealed class UiSharedInstance<TModel> : IUiSharedView where TModel : clas
     }
 
     /// <summary>
-    /// Removes the view from the screens of all players.
+    /// Removes the view from the screens of all players. It cannot be shown again.
     /// </summary>
     public void Close()
     {
-        foreach (var viewer in _viewers.Values.ToArray())
+        if (IsClosed)
         {
-            viewer.Close();
+            return;
         }
 
+        CloseViewers();
         IsClosed = true;
+        Closed?.Invoke(this, EventArgs.Empty);
     }
 
     // The view of a player was closed, which may be because the player left.
     internal void Forget(Player player)
     {
         _viewers.Remove(player);
-        _surface.Remove(player);
+        _canvas?.Remove(player);
 
         if (_viewers.Count == 0)
         {
-            _shared?.Close();
-            _shared = null;
-            _active(this, false);
+            Shut();
         }
     }
 
     void IUiSharedView.Redraw()
     {
-        _shared?.Redraw();
+        _renderer?.Invalidate();
     }
 
     bool IUiSharedView.Click(Player player, EntityId element)
     {
-        if (_shared == null || !_viewers.TryGetValue(player, out var viewer))
+        return _renderer != null && _viewers.TryGetValue(player, out var viewer) && _renderer.Click(element, viewer);
+    }
+
+    void IUiSharedView.Discard()
+    {
+        CloseViewers();
+    }
+
+    private void Open()
+    {
+        _component = _service.CreateSharedView(this);
+        _canvas = _service.CreateCanvas();
+        _renderer = _service.CreateRenderer(_canvas, _component.Entity, _view, Model);
+        _renderer.PersonalChanged = RedrawViewers;
+
+        try
         {
-            return false;
+            _renderer.Render();
+        }
+        catch
+        {
+            Shut();
+            throw;
+        }
+    }
+
+    private void Shut()
+    {
+        if (_renderer is not { } renderer)
+        {
+            return;
         }
 
-        return _shared.Click(element, viewer);
+        var component = _component!;
+        _renderer = null;
+        _canvas = null;
+        _component = null;
+
+        renderer.Release();
+        _service.DestroySharedView(component);
+    }
+
+    private void CloseViewers()
+    {
+        foreach (var viewer in _viewers.Values.ToArray())
+        {
+            viewer.Close();
+        }
+    }
+
+    // The players need text draws of their own now, or no longer.
+    private void RedrawViewers()
+    {
+        foreach (var viewer in _viewers.Values)
+        {
+            viewer.Redraw();
+        }
     }
 }

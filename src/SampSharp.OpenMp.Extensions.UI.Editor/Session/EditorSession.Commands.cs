@@ -150,10 +150,10 @@ internal sealed partial class EditorSession
         });
     }
 
-    // Each element takes at most two text draws, plus its clickable layer.
+    // An element takes at most three text draws, plus its clickable layer. Hidden ones take none.
     private void CheckRoom()
     {
-        if (_document.Preview.Length + _document.Elements.Count + 3 + EditorViews.ChromeTextDraws > MaxTextDraws)
+        if (_document.Preview.Count(x => x.Visible) + _document.Elements.Count + 4 + EditorViews.ChromeTextDraws > MaxTextDraws)
         {
             throw new UiDocumentException($"A player cannot have more than {MaxTextDraws} text draws.");
         }

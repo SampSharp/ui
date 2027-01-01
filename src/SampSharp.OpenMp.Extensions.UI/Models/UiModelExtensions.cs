@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
 namespace SampSharp.Entities.SAMP.UI;
@@ -22,6 +23,7 @@ public static class UiModelExtensions
     /// <param name="field">The backing field.</param>
     /// <param name="value">The new value.</param>
     /// <returns><see langword="true" /> if the value changed.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static bool SetProperty<T>(this object model, ref T field, T value)
     {
         ArgumentNullException.ThrowIfNull(model);

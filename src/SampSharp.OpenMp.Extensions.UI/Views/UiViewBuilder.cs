@@ -44,6 +44,16 @@ public sealed class UiViewBuilder<TModel> where TModel : class
         return Text(rect, text, style, color, visible, false);
     }
 
+    /// <summary>
+    /// Adds a line of text which is bound to the model, such as <c>ui.Text(rect, x => x.Title)</c>. The text is hidden while
+    /// it is empty.
+    /// </summary>
+    public UiViewBuilder<TModel> Text(UiValue<TModel, UiRect> rect, Func<TModel, string> text, UiTextStyle? style = null,
+        UiValue<TModel, Color>? color = null, Func<TModel, bool>? visible = null)
+    {
+        return Text(rect, Bind(text), style, color, visible);
+    }
+
     // The letter height of a text without one in a view file follows its rectangle, also when that is bound.
     internal UiViewBuilder<TModel> Text(UiValue<TModel, UiRect> rect, UiValue<TModel, string> text, UiTextStyle? style,
         UiValue<TModel, Color>? color, Func<TModel, bool>? visible, bool heightFollowsRect)
@@ -130,8 +140,18 @@ public sealed class UiViewBuilder<TModel> where TModel : class
     }
 
     /// <summary>
+    /// Adds a button of which the caption is bound to the model.
+    /// </summary>
+    public UiViewBuilder<TModel> Button(UiValue<TModel, UiRect> rect, Func<TModel, string> caption, Action<UiInstance<TModel>> click,
+        UiValue<TModel, Color> background, UiTextStyle? style = null, Func<TModel, bool>? visible = null,
+        UiValue<TModel, Color>? captionColor = null, Func<TModel, bool>? enabled = null)
+    {
+        return Button(rect, Bind(caption), click, background, style, visible, captionColor, enabled);
+    }
+
+    /// <summary>
     /// Adds a button which uses one text draw instead of two: the caption with a box behind it. The box is less exact than
-    /// the background of <see cref="Button" />: its size follows from the letters, and the area which can be clicked may not
+    /// the background of <c>Button</c>: its size follows from the letters, and the area which can be clicked may not
     /// match it.
     /// </summary>
     public UiViewBuilder<TModel> CompactButton(UiValue<TModel, UiRect> rect, UiValue<TModel, string> caption,
@@ -153,6 +173,16 @@ public sealed class UiViewBuilder<TModel> where TModel : class
     }
 
     /// <summary>
+    /// Adds a compact button of which the caption is bound to the model.
+    /// </summary>
+    public UiViewBuilder<TModel> CompactButton(UiValue<TModel, UiRect> rect, Func<TModel, string> caption,
+        Action<UiInstance<TModel>> click, UiValue<TModel, Color> background, UiTextStyle? style = null,
+        Func<TModel, bool>? visible = null, UiValue<TModel, Color>? captionColor = null, Func<TModel, bool>? enabled = null)
+    {
+        return CompactButton(rect, Bind(caption), click, background, style, visible, captionColor, enabled);
+    }
+
+    /// <summary>
     /// Adds a sprite of a texture dictionary, such as <c>"LD_BEAT:chit"</c>. It is hidden while the name is empty.
     /// </summary>
     public UiViewBuilder<TModel> Sprite(UiValue<TModel, UiRect> rect, UiValue<TModel, string> sprite, UiValue<TModel, Color>? color = null,
@@ -165,6 +195,15 @@ public sealed class UiViewBuilder<TModel> where TModel : class
             var primitive = UiPrimitive.Sprite(frame.Place(rect.Get(model)), sprite.Get(model), tint.Get(model), visible?.Invoke(model) ?? true);
             Clickable(frame, model, 0, primitive, enabled?.Invoke(model) ?? true ? click : null);
         });
+    }
+
+    /// <summary>
+    /// Adds a sprite of which the name is bound to the model.
+    /// </summary>
+    public UiViewBuilder<TModel> Sprite(UiValue<TModel, UiRect> rect, Func<TModel, string> sprite, UiValue<TModel, Color>? color = null,
+        Func<TModel, bool>? visible = null, Action<UiInstance<TModel>>? click = null, Func<TModel, bool>? enabled = null)
+    {
+        return Sprite(rect, Bind(sprite), color, visible, click, enabled);
     }
 
     /// <summary>
@@ -243,7 +282,7 @@ public sealed class UiViewBuilder<TModel> where TModel : class
             {
                 var all = new UiPrimitive[shown.PrimitiveCount];
                 var clicks = new Action<UiInstance>?[all.Length];
-                shown.Render(new UiFrame(all, clicks, frame.Origin, null));
+                shown.Render(frame.Elsewhere(all, clicks));
                 all.AsSpan(0, capacity).CopyTo(frame.Primitives);
                 clicks.AsSpan(0, capacity).CopyTo(frame.Clicks);
             }

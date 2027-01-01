@@ -1,16 +1,16 @@
 namespace SampSharp.Entities.SAMP.UI;
 
 // The global text draws of one shared view, which are shown to its players.
-internal sealed class UiGlobalSurface(IUiSurface surface) : IUiSurface
+internal sealed class UiGlobalCanvas(IUiSurface surface) : IUiCanvas
 {
     private readonly List<Player> _players = [];
     private readonly List<Handle> _handles = [];
 
-    public IUiHandle? TryCreate(Player player, EntityId parent, int above)
+    public IUiHandle? TryCreate(EntityId parent, int above)
     {
         var blank = new UiPrimitive { Text = "_" };
 
-        if (surface.TryCreateShared(blank, above) is not { } textDraw)
+        if (surface.TryCreateShared(blank, parent, above) is not { } textDraw)
         {
             return null;
         }
@@ -43,7 +43,7 @@ internal sealed class UiGlobalSurface(IUiSurface surface) : IUiSurface
         }
     }
 
-    private sealed class Handle(UiGlobalSurface owner, IUiSharedTextDraw textDraw) : IUiHandle
+    private sealed class Handle(UiGlobalCanvas owner, IUiSharedTextDraw textDraw) : IUiHandle
     {
         public IUiSharedTextDraw TextDraw { get; } = textDraw;
 
@@ -53,7 +53,10 @@ internal sealed class UiGlobalSurface(IUiSurface surface) : IUiSurface
 
         public void Apply(in UiPrimitive state, UiPrimitive? previous)
         {
-            TextDraw.Apply(state);
+            if (!TextDraw.Apply(state, previous))
+            {
+                return;
+            }
 
             foreach (var player in owner._players)
             {

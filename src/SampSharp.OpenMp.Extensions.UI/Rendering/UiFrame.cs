@@ -27,6 +27,12 @@ internal readonly ref struct UiFrame
         return new UiFrame(Primitives.Slice(start, length), Clicks.Slice(start, length), Origin, _models);
     }
 
+    // The same place, rendered into other buffers, of which the models are still followed.
+    public UiFrame Elsewhere(Span<UiPrimitive> primitives, Span<Action<UiInstance>?> clicks)
+    {
+        return new UiFrame(primitives, clicks, Origin, _models);
+    }
+
     public UiRect Place(UiRect rect)
     {
         return rect with { X = rect.X + Origin.X, Y = rect.Y + Origin.Y };

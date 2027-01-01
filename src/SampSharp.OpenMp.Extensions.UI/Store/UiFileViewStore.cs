@@ -3,7 +3,7 @@ namespace SampSharp.Entities.SAMP.UI;
 /// <summary>
 /// Keeps views as <c>*.ui.json</c> files in a directory and its subdirectories.
 /// </summary>
-public class UiFileViewStore : IUiViewStore
+public sealed class UiFileViewStore : IUiViewStore
 {
     private const string Extension = ".ui.json";
     private readonly string _directory;
