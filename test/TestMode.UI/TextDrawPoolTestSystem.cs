@@ -15,11 +15,13 @@ public class TextDrawPoolTestSystem(IWorldService world, IEntityManager entities
     private static readonly UiView<BoardModel> _board = UiView.Parse<BoardModel>("""
         {
           "elements": [
-            { "type": "panel", "rect": [30, 150, 120, 72], "color": "#000000A0" },
+            { "type": "panel", "rect": [30, 150, 120, 110], "color": "#000000A0" },
             { "type": "text", "rect": [35, 154, 110, 10], "text": "Shared board" },
             { "type": "text", "rect": [35, 170, 110, 10], "text": "Count: {Count}" },
             { "type": "button", "rect": [35, 188, 50, 18], "caption": "Add", "click": "Add", "background": "#006E00" },
-            { "type": "text", "rect": [35, 210, 110, 10], "text": "You: {ClickScore.Clicks}" }
+            { "type": "text", "rect": [35, 210, 110, 10], "text": "You: {ClickScore.Clicks}" },
+            { "type": "text", "rect": [35, 226, 110, 10], "text": "A global box", "box": "#00000080" },
+            { "type": "panel", "rect": [35, 244, 110, 12], "color": "#FF000060" }
           ]
         }
         """);
@@ -77,8 +79,58 @@ public class TextDrawPoolTestSystem(IWorldService world, IEntityManager entities
             entities.AddComponent<ClickScore>(player.Entity);
         }
 
-        _shared.Add(player);
-        player.SelectTextDraw(Color.Yellow);
+        try
+        {
+            _shared.Add(player);
+            player.SelectTextDraw(Color.Yellow);
+        }
+        catch (InvalidOperationException e)
+        {
+            player.SendClientMessage(Color.Red, e.Message);
+        }
+    }
+
+    // Leaves the player only a number of text draws, to see the editor shorten its preview.
+    [PlayerCommand("uiroom")]
+    public void Room(Player player, int count = 100)
+    {
+        Full(player);
+        var created = Created(player);
+
+        foreach (var entity in created.TakeLast(count).ToArray())
+        {
+            entities.Destroy(entity);
+            created.Remove(entity);
+        }
+
+        player.SendClientMessage(Color.Yellow, $"{count} are free again.");
+    }
+
+    // Takes all 2048 global text draws of the server.
+    [PlayerCommand("uiglobalfull")]
+    public void GlobalFull(Player player)
+    {
+        Clear(player);
+        var created = Created(player);
+
+        try
+        {
+            TextDraw textDraw;
+
+            do
+            {
+                textDraw = world.CreateTextDraw(new Vector2(5, 440), "_");
+                created.Add(textDraw.Entity);
+            }
+            while (textDraw.Id < 2047);
+        }
+        catch (InvalidOperationException e)
+        {
+            player.SendClientMessage(Color.Red, $"Failed after {created.Count}: {e.Message}");
+            return;
+        }
+
+        player.SendClientMessage(Color.Yellow, $"Made {created.Count} global ones. Now try /uiboard; /uiclear gives them back.");
     }
 
     // Takes all 256 player text draws of the player.
