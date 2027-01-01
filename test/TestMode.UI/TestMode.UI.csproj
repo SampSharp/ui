@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <PackageReference Include="SampSharp.Sdk" />
+    <PackageReference Include="SampSharp.OpenMp.Extensions.Inspector" />
   </ItemGroup>
 
   <ItemGroup>
