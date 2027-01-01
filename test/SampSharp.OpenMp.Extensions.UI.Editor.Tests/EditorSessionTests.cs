@@ -56,6 +56,61 @@ public sealed class EditorSessionTests : IDisposable
         _player.Verify(x => x.ToggleControllable(It.IsAny<bool>()), Times.Never);
     }
 
+    [Fact]
+    public void Adjusting_with_the_keys_should_remove_the_highlight_of_the_selection()
+    {
+        Open();
+        _surface.Handles.ShouldContain(x => x.Applied.Last().Color == new Color(255, 255, 255, 40));
+
+        Session.CancelSelection();
+
+        _surface.Handles.Where(x => !x.Destroyed)
+            .ShouldNotContain(x => x.Applied.Last().Color == new Color(255, 255, 255, 40));
+    }
+
+    [Fact]
+    public void Back_while_making_a_component_should_return_to_the_step_before()
+    {
+        Open();
+        ClickButton("Edit");
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row("Make component"), null));
+        _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, "row"));
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, 0, null));
+
+        _dialogs.Respond(new MessageDialogResponse(DialogResponse.RightButtonOrCancel));
+        _dialogs.Dialog.ShouldBeOfType<ListDialog>();
+
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.RightButtonOrCancel, -1, null));
+        _dialogs.Dialog.ShouldBeOfType<InputDialog>();
+
+        _dialogs.Respond(new InputDialogResponse(DialogResponse.RightButtonOrCancel, string.Empty));
+        _dialogs.Dialog.ShouldBeOfType<TablistDialog>();
+    }
+
+    [Fact]
+    public void Inline_should_put_the_elements_of_a_component_back_in_the_view()
+    {
+        File.WriteAllText(_path, """
+            {
+              "elements": [ { "type": "include", "rect": [10, 20, 50, 15], "component": "row", "parameters": { "color": "#FF0000" } } ],
+              "components": { "row": { "parameters": { "color": "#000000" },
+                "elements": [ { "type": "panel", "rect": [1, 2, 30, 5], "color": "{$color}" } ] } }
+            }
+            """);
+        Open();
+        ClickButton("Edit");
+
+        _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row("Inline"), null));
+        _dialogs.Dialog.ShouldBeOfType<MessageDialog>();
+        _dialogs.Respond(new MessageDialogResponse(DialogResponse.LeftButton));
+        Save();
+
+        var element = UiDocument.Parse(File.ReadAllText(_path)).Elements.ShouldHaveSingleItem();
+        element.Type.ShouldBe("panel");
+        element.Color.ShouldBe("#FF0000");
+        string.Join(" ", element.Rect!).ShouldBe("11 22 30 5");
+    }
+
     private delegate void GetKeys(out Keys keys, out int upDown, out int leftRight);
 
     private EditorSession Session => _service.Find(_player.Object)!;
@@ -360,6 +415,8 @@ public sealed class EditorSessionTests : IDisposable
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, Row("Make component"), null));
         _dialogs.Respond(new InputDialogResponse(DialogResponse.LeftButton, "row"));
         _dialogs.Respond(new ListDialogResponse(DialogResponse.LeftButton, use, null));
+        _dialogs.Dialog.ShouldBeOfType<MessageDialog>();
+        _dialogs.Respond(new MessageDialogResponse(DialogResponse.LeftButton));
         Save();
 
         var document = UiDocument.Parse(File.ReadAllText(_path));

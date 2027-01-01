@@ -68,7 +68,7 @@ internal sealed partial class EditorSession
     {
         if (Mode == EditorMode.Cursor)
         {
-            EnterAdjust();
+            EnterKeys();
         }
         else if (IsPanelOpen)
         {
@@ -177,6 +177,17 @@ internal sealed partial class EditorSession
         Mode = mode;
         Render();
         _player.SelectTextDraw(Hover);
+    }
+
+    private void EnterKeys()
+    {
+        Explain("Adjust with your keys. The bar below shows which keys move, resize or speed up.");
+        EnterAdjust();
+    }
+
+    private void Explain(string message)
+    {
+        _player.SendClientMessage(Color.Yellow, message);
     }
 
     private void EnterAdjust()

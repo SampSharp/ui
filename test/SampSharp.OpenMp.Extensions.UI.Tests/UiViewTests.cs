@@ -38,7 +38,7 @@ public class UiViewTests
     }
 
     [Fact]
-    public void ProgressBar_should_have_a_border_and_a_dimmed_background_by_default()
+    public void ProgressBar_should_have_a_border_and_a_darker_background_by_default()
     {
         var view = UiView.Create<object>(ui => ui.ProgressBar(new UiRect(10, 20, 100, 10), _ => 0.5f, Color.Red));
 
@@ -46,9 +46,9 @@ public class UiViewTests
 
         result[0].Color.ShouldBe(new Color(0, 0, 0, 255));
         result[0].TextSize.ShouldBe(new Vector2(100, 10));
-        result[1].Color.ShouldBe(new Color(255, 0, 0, 102));
-        result[1].Position.ShouldBe(new Vector2(11.2f, 22));
-        result[2].TextSize.X.ShouldBe(48.8f, 0.001f);
+        result[1].Color.ShouldBe(new Color(127, 0, 0, 255));
+        result[1].Position.ShouldBe(new Vector2(12, 22));
+        result[2].TextSize.X.ShouldBe(48);
     }
 
     [Theory]

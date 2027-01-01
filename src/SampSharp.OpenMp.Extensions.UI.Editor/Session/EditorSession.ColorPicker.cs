@@ -22,6 +22,7 @@ internal sealed partial class EditorSession
     {
         _pickerProperty = property;
         _pickedColor = null;
+        ExplainInChat(property.Name);
         EnterPointerMode(EditorMode.ColorPicker);
     }
 

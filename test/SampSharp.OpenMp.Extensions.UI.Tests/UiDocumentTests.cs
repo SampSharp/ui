@@ -22,7 +22,7 @@ public class UiDocumentTests
 
         result[0].Text.ShouldBe("{hp} 50/Bob");
         result[0].Color.ShouldBe(new Color(255, 0, 0, 128));
-        result[3].TextSize.X.ShouldBe(24.4f, 0.001f);
+        result[3].TextSize.X.ShouldBe(24);
         result[3].Color.ShouldBe(Color.Blue);
     }
 

@@ -20,6 +20,7 @@ internal sealed partial class EditorSession
         }
 
         _zoom = Element?.Zoom ?? 1;
+        ExplainInChat("rotation");
         EnterPointerMode(EditorMode.Rotator);
     }
 

@@ -12,7 +12,8 @@ internal sealed class EditorScreen(IUiSurface surface, Player player, EntityId p
     public void Show(UiPrimitive[] preview, UiContent overlay)
     {
         // The overlay is what the player works with, so the preview is what gives up text draws.
-        _layers.Preview = UiContent.Of(preview[..Math.Min(preview.Length, MaxTextDraws - overlay.PrimitiveCount)]);
+        var available = MaxTextDraws - overlay.PrimitiveCount - UiBoxFlush.After(preview).Count();
+        _layers.Preview = UiContent.Of(preview[..Math.Min(preview.Length, available)]);
         _layers.Overlay = overlay;
         var size = (_layers.Preview.PrimitiveCount, _layers.Overlay.PrimitiveCount);
 

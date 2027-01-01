@@ -63,7 +63,13 @@ internal sealed partial class EditorSession
                 Type = "repeat", Component = name, Source = list, Count = 4, Rect = [270, 200, width + gap, height + gap]
             };
 
-        AddElement(element);
+        IReadOnlyList<string> missing = [];
+        AddElement(element, () => missing = _document.AddComponentUse(element));
+
+        if (missing.Count > 0)
+        {
+            Explain($"{_document.Scope.Model.Name} has no {string.Join(", ", missing)}. Left empty; choose with Edit.");
+        }
     }
 
     private void Add(string type)
@@ -78,7 +84,7 @@ internal sealed partial class EditorSession
             "previewModel" => new UiDocumentElement { Type = type, Rect = [270, 170, 100, 100], Model = "411", Background = "#00000080" },
             "progressBar" => new UiDocumentElement
             {
-                Type = type, Rect = [rect[0], rect[1], 55.5f, 7], Value = _document.NumericBinding ?? "50", Max = 100, Fill = "#B40000"
+                Type = type, Rect = [rect[0], rect[1], 100, 10], Value = _document.NumericBinding ?? "50", Max = 100, Fill = "#B40000"
             },
             _ => new UiDocumentElement
             {
@@ -89,7 +95,7 @@ internal sealed partial class EditorSession
         AddElement(element);
     }
 
-    private void AddElement(UiDocumentElement element)
+    private void AddElement(UiDocumentElement element, Action? add = null)
     {
         // In a component a new element starts in its corner, and fits in it.
         var cell = _document.Scope.Cell;
@@ -99,7 +105,15 @@ internal sealed partial class EditorSession
         }
 
         CheckRoom();
-        _document.Change(elements => elements.Add(element));
+        if (add == null)
+        {
+            _document.Change(elements => elements.Add(element));
+        }
+        else
+        {
+            add();
+        }
+
         _selected = _document.Elements.Count - 1;
         Render();
     }
