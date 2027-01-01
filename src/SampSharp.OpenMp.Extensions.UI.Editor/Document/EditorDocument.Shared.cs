@@ -1,4 +1,4 @@
-namespace SampSharp.Entities.SAMP.UI.Editor;
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 // Components in files of their own. They are edited as part of the document, and saved to their files.
 internal sealed partial class EditorDocument

@@ -1,4 +1,6 @@
-namespace SampSharp.Entities.SAMP.UI.Editor;
+using SampSharp.Entities.SAMP;
+
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 // What the buttons of the toolbar do to the elements and the file.
 internal sealed partial class EditorSession

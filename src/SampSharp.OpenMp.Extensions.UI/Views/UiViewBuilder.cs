@@ -1,6 +1,7 @@
 using System.Numerics;
+using SampSharp.Entities.SAMP;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 /// <summary>
 /// Adds elements to a view.

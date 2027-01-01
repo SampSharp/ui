@@ -1,4 +1,4 @@
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 // The views of the stores, by their model. A store takes precedence over the ones which were registered after it.
 internal sealed class UiViewLibrary(IEnumerable<IUiViewStore>? stores = null, SampSharpEnvironment? environment = null)

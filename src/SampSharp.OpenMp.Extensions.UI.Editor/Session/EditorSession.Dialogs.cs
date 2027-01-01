@@ -1,4 +1,6 @@
-namespace SampSharp.Entities.SAMP.UI.Editor;
+using SampSharp.Entities.SAMP;
+
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 // Everything which is typed or confirmed. The text draw cursor is hidden while a dialog is open.
 internal sealed partial class EditorSession

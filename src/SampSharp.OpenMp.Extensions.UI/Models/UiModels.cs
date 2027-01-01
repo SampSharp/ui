@@ -1,7 +1,7 @@
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 // The view models which are marked with UiModelAttribute.
 internal sealed class UiModels(IServiceProvider services, IEnumerable<UiModelAssembly> assemblies)

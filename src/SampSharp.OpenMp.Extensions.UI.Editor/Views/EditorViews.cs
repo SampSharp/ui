@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace SampSharp.Entities.SAMP.UI.Editor;
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 // The views of the editor: the panels and the toolbar are the view files in Views, the parts which change in number are code.
 // Panels and their parts use coordinates relative to their own origin.

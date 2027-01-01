@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace SampSharp.Entities.SAMP.UI.Editor;
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 /// <summary>
 /// Extension methods for enabling the user interface editor.

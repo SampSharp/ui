@@ -1,5 +1,5 @@
 {
-  "model": "SampSharp.Entities.SAMP.UI.Editor.RotatorModel",
+  "model": "SampSharp.Entities.Extensions.UI.Editor.RotatorModel",
   "elements": [
     {"type":"panel","rect":[0,0,220,150],"color":"#14141EE6"},
     {"type":"text","rect":[5,6,210,9],"text":"Rotation and zoom","height":8,"align":"Center"},

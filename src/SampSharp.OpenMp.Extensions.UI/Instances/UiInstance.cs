@@ -1,4 +1,6 @@
-namespace SampSharp.Entities.SAMP.UI;
+using SampSharp.Entities.SAMP;
+
+namespace SampSharp.Entities.Extensions.UI;
 
 // The elements of a view which are shown by text draws: all of them, or for a shared view those for everyone or for one
 // player.

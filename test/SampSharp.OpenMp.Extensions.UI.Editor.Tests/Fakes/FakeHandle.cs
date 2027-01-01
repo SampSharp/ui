@@ -1,4 +1,4 @@
-namespace SampSharp.Entities.SAMP.UI.Editor.Tests;
+namespace SampSharp.Entities.Extensions.UI.Editor.Tests;
 
 internal sealed class FakeHandle(IEntityManager entities, int order) : IUiHandle
 {

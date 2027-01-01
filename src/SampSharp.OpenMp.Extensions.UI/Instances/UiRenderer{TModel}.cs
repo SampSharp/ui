@@ -1,7 +1,8 @@
 using System.ComponentModel;
 using System.Globalization;
+using SampSharp.Entities.SAMP;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 // Keeps the text draws of one view up to date with its model.
 internal sealed class UiRenderer<TModel>(IUiCanvas canvas, EntityId parent, UiView<TModel> view, TModel model, UiPart part)

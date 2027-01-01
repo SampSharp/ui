@@ -1,6 +1,7 @@
 using System.Globalization;
+using SampSharp.Entities.SAMP;
 
-namespace SampSharp.Entities.SAMP.UI.Editor;
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 // The models with a known name. Any other model, such as an object, can be typed.
 internal static class ModelCatalog

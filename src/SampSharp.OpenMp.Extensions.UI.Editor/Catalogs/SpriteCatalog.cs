@@ -1,4 +1,4 @@
-namespace SampSharp.Entities.SAMP.UI.Editor;
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 // The sprites of the game, per texture dictionary: https://open.mp/docs/scripting/resources/textdrawsprites
 internal static class SpriteCatalog

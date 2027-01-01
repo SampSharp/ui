@@ -1,4 +1,4 @@
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 /// <summary>
 /// Creates views.

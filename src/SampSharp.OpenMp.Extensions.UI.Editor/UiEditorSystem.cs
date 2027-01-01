@@ -1,4 +1,6 @@
-namespace SampSharp.Entities.SAMP.UI.Editor;
+using SampSharp.Entities.SAMP;
+
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 internal sealed class UiEditorSystem(UiEditorService editor) : ITickingSystem
 {

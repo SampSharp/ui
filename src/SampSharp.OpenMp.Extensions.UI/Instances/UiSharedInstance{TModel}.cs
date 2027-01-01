@@ -1,4 +1,6 @@
-namespace SampSharp.Entities.SAMP.UI;
+using SampSharp.Entities.SAMP;
+
+namespace SampSharp.Entities.Extensions.UI;
 
 /// <summary>
 /// A view with one model which is shown to a number of players. Its elements are global text draws, which all of them see

@@ -2,10 +2,11 @@ using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SampSharp.Entities;
+using SampSharp.Entities.Extensions.UI;
+using SampSharp.Entities.Extensions.UI.Editor;
+using SampSharp.Entities.SAMP;
 using SampSharp.Entities.SAMP.Commands;
 using SampSharp.Entities.SAMP.Inspector;
-using SampSharp.Entities.SAMP.UI;
-using SampSharp.Entities.SAMP.UI.Editor;
 using SampSharp.OpenMp.Core;
 
 namespace TestMode.UI;

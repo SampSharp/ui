@@ -1,4 +1,4 @@
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 /// <summary>
 /// Marks a view model, so that view files can be opened and created for it. The view models of the entry assembly are

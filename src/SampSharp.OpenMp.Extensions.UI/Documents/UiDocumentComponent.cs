@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 // A part of a view: in the "components" of a view file, or in a file of its own which several views can use.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

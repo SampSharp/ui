@@ -1,4 +1,6 @@
-namespace SampSharp.Entities.SAMP.UI.Editor.Tests;
+using SampSharp.Entities.SAMP;
+
+namespace SampSharp.Entities.Extensions.UI.Editor.Tests;
 
 internal sealed class FakeSurface : IUiSurface
 {

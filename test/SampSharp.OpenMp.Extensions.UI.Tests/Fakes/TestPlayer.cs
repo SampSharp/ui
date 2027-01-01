@@ -1,8 +1,9 @@
 using Moq;
 using Moq.Protected;
+using SampSharp.Entities.SAMP;
 using SampSharp.OpenMp.Core.Api;
 
-namespace SampSharp.Entities.SAMP.UI.Tests;
+namespace SampSharp.Entities.Extensions.UI.Tests;
 
 internal static class TestPlayer
 {

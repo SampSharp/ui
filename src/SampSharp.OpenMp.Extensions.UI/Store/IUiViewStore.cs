@@ -1,4 +1,4 @@
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 /// <summary>
 /// Where the view files are kept. A view has a name such as <c>"shops/main"</c>, in which <c>/</c> separates folders.

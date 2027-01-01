@@ -1,7 +1,8 @@
 using System.Globalization;
 using System.Reflection;
+using SampSharp.Entities.SAMP;
 
-namespace SampSharp.Entities.SAMP.UI.Editor;
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 internal sealed class UiEditorService(
     IUiSurface surface,

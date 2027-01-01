@@ -1,4 +1,4 @@
-namespace SampSharp.Entities.SAMP.UI.Editor;
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 // How properties are presented in the dialogs.
 internal sealed partial class EditorSession

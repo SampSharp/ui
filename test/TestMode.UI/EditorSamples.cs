@@ -1,5 +1,5 @@
 using SampSharp.Entities.SAMP;
-using SampSharp.Entities.SAMP.UI.Editor;
+using SampSharp.Entities.Extensions.UI.Editor;
 
 namespace TestMode.UI;
 

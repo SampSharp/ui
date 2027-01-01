@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace SampSharp.Entities.SAMP.UI.Editor;
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 internal sealed record RotatorModel(
     IReadOnlyList<RotatorRowModel> Rows,

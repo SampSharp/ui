@@ -1,7 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
+using SampSharp.Entities.SAMP;
 
-namespace SampSharp.Entities.SAMP.UI.Editor;
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 // Lets a player walk through the folders of the view store, open a view and create new ones.
 internal sealed class UiViewBrowser(

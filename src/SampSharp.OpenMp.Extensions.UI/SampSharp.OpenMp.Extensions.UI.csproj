@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <Description>Data bound user interfaces built from player text draws, for SampSharp game modes.</Description>
-    <RootNamespace>SampSharp.Entities.SAMP.UI</RootNamespace>
+    <RootNamespace>SampSharp.Entities.Extensions.UI</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>

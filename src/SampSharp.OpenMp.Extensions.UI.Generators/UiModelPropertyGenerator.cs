@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace SampSharp.OpenMp.Extensions.UI.Generators;
+namespace SampSharp.Entities.Extensions.UI.Generators;
 
 /// <summary>
 /// Implements the partial properties with a setter of view models, so that setting them shows the change.
@@ -17,8 +17,8 @@ public sealed class UiModelPropertyGenerator : IIncrementalGenerator
 {
     private static readonly string[] Attributes =
     [
-        "SampSharp.Entities.SAMP.UI.UiModelAttribute",
-        "SampSharp.Entities.SAMP.UI.UiObservableAttribute"
+        "SampSharp.Entities.Extensions.UI.UiModelAttribute",
+        "SampSharp.Entities.Extensions.UI.UiObservableAttribute"
     ];
 
     private static readonly SymbolDisplayFormat TypeFormat = SymbolDisplayFormat.FullyQualifiedFormat
@@ -92,7 +92,7 @@ public sealed class UiModelPropertyGenerator : IIncrementalGenerator
                 .Append("    {\n")
                 .Append("        get => field;\n")
                 .Append("        ").Append(setter.Modifiers.Count == 0 ? string.Empty : setter.Modifiers + " ")
-                .Append("set => global::SampSharp.Entities.SAMP.UI.UiModelExtensions.SetProperty(this, ref field, value);\n")
+                .Append("set => global::SampSharp.Entities.Extensions.UI.UiModelExtensions.SetProperty(this, ref field, value);\n")
                 .Append("    }\n");
         }
 

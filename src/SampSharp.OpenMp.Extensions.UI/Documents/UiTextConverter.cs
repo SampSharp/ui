@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 // A text in a view file which may also be written as a number, such as "value": 75.
 internal sealed class UiTextConverter : JsonConverter<string>

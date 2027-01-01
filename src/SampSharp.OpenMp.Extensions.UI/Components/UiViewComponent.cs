@@ -1,4 +1,4 @@
-namespace SampSharp.Entities.SAMP.UI;
+namespace SampSharp.Entities.Extensions.UI;
 
 // A view which is shown to a player. Its entity is the parent of the text draws of the view, and is a child of the player
 // or, for the view of a model component, of the entity of that component.

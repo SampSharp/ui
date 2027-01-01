@@ -3,8 +3,9 @@ using System.Reflection;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using SampSharp.Entities.SAMP;
 
-namespace SampSharp.Entities.SAMP.UI.Editor;
+namespace SampSharp.Entities.Extensions.UI.Editor;
 
 // The sample model as JSON, in lines for the chat, so that the player knows which values a view can show. Models are not
 // made to be serialized: actions are left out, and so is what a component has of its own.

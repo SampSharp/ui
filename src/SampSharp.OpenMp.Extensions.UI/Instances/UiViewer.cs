@@ -1,4 +1,6 @@
-namespace SampSharp.Entities.SAMP.UI;
+using SampSharp.Entities.SAMP;
+
+namespace SampSharp.Entities.Extensions.UI;
 
 // The player for whom a view is being rendered, whose components bindings such as "{Score.Points}" read.
 internal readonly ref struct UiViewer
